@@ -1,0 +1,143 @@
+# Todo-List — Projet StockManager (Binôme)
+
+Ce document détaille la répartition des tâches entre **Steeven** et **Houssena** pour le projet **StockManager** (FlightPHP), en intégrant systématiquement les règles et pièges à éviter des **10 besoins fondamentaux d'une application**.
+
+## Phase 0 — Initialisation (Ensemble)
+
+* \[ \] **Architecture & Git** :
+
+  * Installer FlightPHP via Composer.
+
+  * Initialiser le dépôt Git avec la branche `main` stable et fixer la convention des branches (`feature/xxx`, 1 PR relue avant merge).
+
+  * Créer `config.example.php` et ajouter `config.php` (identifiants BDD, secrets) au `.gitignore`.
+
+* \[ \] **Base de données** :
+
+  * Valider et exécuter `schema.sql` (`utilisateur`, `categorie`, `fournisseur`, `produit`, `typemouvement`, `mouvement_stock` + vue `v_stock_actuel`).
+
+  * Vérifier l'unicité des noms de tables et de colonnes entre Steeven et Houssena.
+
+* \[ \] **Socle UI & Retour utilisateur (Besoins 3 & 10)** :
+
+  * Créer le layout commun avec zone de **messages flash** (succès / erreur explicites, sans jamais exposer les erreurs techniques SQL/PDO brutes).
+
+  * Configurer une route catch-all pour afficher une **page 404** propre en cas d'URL inexistante.
+
+## Phase 1 — Socle sécurité & Référentiels (En parallèle)
+
+### Steeven : Accès, Droits & Catégories
+
+* \[ \] **Authentification (Besoin 1)** :
+
+  * Créer les routes `/login` et `/logout` avec `password_hash()` et `password_verify()` (aucun mot de passe en clair).
+
+  * Gérer la session serveur avec régénération d'ID à la connexion.
+
+  * *Pièges à éviter* : Afficher un message d'erreur générique (« Identifiants incorrects ») au lieu de préciser si c'est l'e-mail ou le mot de passe qui est faux, et limiter les tentatives de connexion.
+
+* \[ \] **Autorisation & Middleware (Besoin 2)** :
+
+  * Implémenter le middleware FlightPHP vérifiant la session avant chaque route protégée.
+
+  * Restreindre les actions sensibles (ex. suppression, gestion des utilisateurs) au rôle `admin` côté serveur (ne jamais se fier uniquement au masquage des boutons dans l'interface).
+
+* \[ \] **Navigation dynamique (Besoin 3)** :
+
+  * Mettre en place le menu principal (adapté dynamiquement selon le rôle `admin` vs `utilisateur`), le fil d'Ariane et l'indicateur de page active.
+
+* \[ \] **CRUD Catégories (Besoins 4, 6, 7 & 10)** :
+
+  * **Liste (`/categories`)** : Tableau avec recherche, état « liste vide » explicite et pagination si nécessaire.
+
+  * **Formulaire (`/categories/@id`)** : Validation serveur + conservation des données saisies en cas d'erreur + protection anti-double soumission.
+
+  * **Suppression** : Demander une confirmation explicite et bloquer la suppression d'une catégorie rattachée à des produits actifs (éviter les données orphelines / erreurs de clé étrangère).
+
+### Houssena : Fournisseurs & Produits
+
+* \[ \] **CRUD Fournisseurs (Besoins 4, 5, 6, 7 & 10)** :
+
+  * **Liste (`/fournisseurs`)** : Tableau triable avec recherche (nom, contact, téléphone) et message clair si la liste est vide.
+
+  * **Détail** : Fiche fournisseur affichant ses coordonnées et l'historique des entrées de stock associées (en évitant les requêtes $N+1$).
+
+  * **Formulaire (`/fournisseurs/@id`)** : Champs typés (`tel`, validation serveur) + conservation des valeurs en cas d'erreur.
+
+  * **Suppression** : Confirmation + contrôle des mouvements liés (suppression logique ou blocage si utilisé).
+
+* \[ \] **CRUD Produits (Besoins 4, 5, 6, 7 & 10)** :
+
+  * **Liste (`/produits`)** : Tableau paginé avec tri par colonne, barre de recherche (référence/nom), filtre par catégorie et conservation des filtres au retour.
+
+  * **Détail (`/produits/@id`)** : Informations du produit, catégorie, stock actuel calculé, seuil d'alerte, historique des mouvements et gestion propre d'un ID inexistant (redirection 404).
+
+  * **Formulaire** : Validation stricte côté serveur (`prix_achat >= 0`, `prix_vente >= 0`, `seuil_alerte >= 0`, unicité de `reference`).
+
+  * **Suppression** : Confirmation modale, vérification du rôle `admin` côté serveur et blocage/archivage si le produit possède déjà des mouvements de stock.
+
+## Phase 2 — Cœur métier : Mouvements & Pilotage (En parallèle)
+
+### Steeven : Dashboard, Historique & Profil
+
+* \[ \] **Tableau de bord `/` (Besoin 8)** :
+
+  * Afficher 3 à 4 indicateurs clés datés (valeur totale du stock, nombre de produits en alerte, mouvements du jour/mois) strictement cohérents avec les totaux des listes.
+
+  * Intégrer des graphiques pertinents (Chart.js : évolution entrées/sorties ou répartition par catégorie) et des raccourcis directs (« + Nouvelle entrée », « + Nouvelle sortie »).
+
+* \[ \] **Alertes de seuil (Besoins 8 & 10)** :
+
+  * Lister les produits sous leur `seuil_alerte` en combinant badge texte + icône + couleur (ne jamais utiliser la couleur seule pour signaler une alerte).
+
+* \[ \] **Historique des mouvements `/mouvements` (Besoins 4 & 5)** :
+
+  * Tableau paginé et triable avec filtres combinables (type entrée/sortie, produit, fournisseur, plage de dates, utilisateur) et conservation des paramètres dans l'URL.
+
+* \[ \] **Profil & Paramètres (Besoin 9)** :
+
+  * Page `/profil` permettant de modifier son nom et son mot de passe (en exigeant obligatoirement la saisie de l'ancien mot de passe) sans jamais permettre à l'utilisateur de modifier son propre rôle.
+
+### Houssena : Flux de stock & État en temps réel
+
+* \[ \] **Entrées de stock `/entrees` (Besoins 6 & 10)** :
+
+  * Formulaire d'enregistrement (`id_produit`, `quantite > 0`, `prix_unitaire`, `id_fournisseur`, `motif`, `date_mouvement` par défaut à maintenant, `id_utilisateur` depuis la session).
+
+  * Liste des dernières entrées avec confirmation visuelle claire après chaque ajout.
+
+* \[ \] **Sorties de stock `/sorties` (Besoins 6 & 10)** :
+
+  * Formulaire d'enregistrement (`id_produit`, `quantite > 0`, `motif` : vente/perte/casse).
+
+  * **Règle critique** : Vérifier le stock disponible en base côté serveur (via `v_stock_actuel` dans une transaction) avant d'insérer la sortie pour interdire tout stock négatif, et renvoyer un message explicite (« Stock insuffisant : X disponibles ») en conservant la saisie.
+
+* \[ \] **État du stock `/stock` (Besoins 4 & 8)** :
+
+  * Exploiter la vue SQL `v_stock_actuel` pour afficher le stock calculé en temps réel, filtrable par statut (« Tous », « En alerte », « Rupture ») et triable.
+
+## Phase 3 — Intégration, Qualité & Bonus (Ensemble)
+
+* \[ \] **Intégration & Revue de code** :
+
+  * Merger les branches `feature/*` sur `main` via Pull Requests relues par l'autre membre du binôme.
+
+  * Vérifier l'utilisation systématique des requêtes préparées PDO et de `htmlspecialchars()` dans toutes les vues.
+
+* \[ \] **Tests croisés des pièges critiques** :
+
+  * Tester l'accès direct aux URLs sans session ou avec un compte `utilisateur` sur une route `admin`.
+
+  * Tester les saisies invalides (quantité négative ou nulle, sortie supérieure au stock, ID inexistant dans l'URL, double clic sur « Enregistrer »).
+
+* \[ \] **Jeu de données & Documentation** :
+
+  * Finaliser `seed.sql` (comptes `admin` et `utilisateur`, catégories, fournisseurs, produits avec certains sous le seuil d'alerte).
+
+  * Rédiger le `README.md` (prérequis, installation, configuration BDD, identifiants de test).
+
+* \[ \] **Bonus (si temps disponible)** :
+
+  * Export CSV/PDF de l'état du stock et de l'historique des mouvements.
+
+  * Interface de gestion des utilisateurs réservée à l'administrateur.
