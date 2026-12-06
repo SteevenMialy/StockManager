@@ -4,6 +4,8 @@ use app\controllers\ApiExampleController;
 use app\controllers\AuthController;
 use app\controllers\CategoryController;
 use app\controllers\DashboardController;
+use app\controllers\ProfileController;
+use app\controllers\MovementController;
 use app\middlewares\AdminMiddleware;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -25,16 +27,21 @@ $router->group('', function(Router $router) use ($app) {
 	$router->post('/logout', [ AuthController::class, 'logout' ]);
 
 	$router->get('/dashboard', [ DashboardController::class, 'index' ])->addMiddleware(AuthMiddleware::class);
+	$router->group('/profil', function(Router $router) {
+		$router->get('', [ ProfileController::class, 'index' ]);
+		$router->post('', [ ProfileController::class, 'update' ]);
+	}, [ AuthMiddleware::class ]);
+	$router->get('/mouvements', [ MovementController::class, 'index' ])->addMiddleware(AuthMiddleware::class);
 
 	$router->group('/categories', function(Router $router) {
 		$router->get('', [ CategoryController::class, 'index' ]);
+	}, [ AuthMiddleware::class ]);
+
+	$router->group('/categories', function(Router $router) {
 		$router->get('/nouveau', [ CategoryController::class, 'create' ]);
 		$router->post('', [ CategoryController::class, 'save' ]);
 		$router->get('/@id:[0-9]/modifier', [ CategoryController::class, 'edit' ]);
 		$router->post('/@id:[0-9]', [ CategoryController::class, 'save' ]);
-	}, [ AuthMiddleware::class ]);
-
-	$router->group('/categories', function(Router $router) {
 		$router->post('/@id:[0-9]/supprimer', [ CategoryController::class, 'delete' ]);
 	}, [ AdminMiddleware::class ]);
 

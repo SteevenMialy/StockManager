@@ -1,19 +1,8 @@
 <?php
-$message = $message ?? 'Accès interdit.';
+$pageTitle = 'Accès interdit';
+$breadcrumb = 'Accès interdit';
+$message = $message ?? 'Vous n’avez pas les droits nécessaires pour accéder à cette page.';
+require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Accès interdit - StockManager</title>
-</head>
-<body>
-    <?php require __DIR__ . '/../partials/navigation.php'; ?>
-    <main>
-        <h1>Accès interdit</h1>
-        <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
-        <p><a href="/">Retour à l'accueil</a></p>
-    </main>
-</body>
-</html>
+<div class="row justify-content-center"><div class="col-lg-6"><div class="card card-danger card-outline"><div class="card-body text-center py-5"><i class="bi bi-shield-lock text-danger display-3"></i><h2 class="mt-3">Accès interdit</h2><p class="text-secondary"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><a class="btn btn-primary" href="/"><i class="bi bi-house me-1"></i>Retour à l’accueil</a></div></div></div></div>
+<?php require __DIR__ . '/../partials/admin_shell_end.php'; ?>

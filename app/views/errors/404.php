@@ -1,20 +1,7 @@
 <?php
-$pageTitle = $pageTitle ?? 'Page introuvable';
+$pageTitle = 'Page introuvable';
+$breadcrumb = 'Page introuvable';
+require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> - StockManager</title>
-</head>
-<body>
-    <?php require __DIR__ . '/../partials/navigation.php'; ?>
-    <main>
-        <nav aria-label="Fil d'Ariane"><a href="/">Accueil</a> &gt; Page introuvable</nav>
-        <h1>Page introuvable</h1>
-        <p>L’adresse demandée n’existe pas.</p>
-        <p><a href="/">Retour à l’accueil</a></p>
-    </main>
-</body>
-</html>
+<div class="row justify-content-center"><div class="col-lg-6"><div class="card card-warning card-outline"><div class="card-body text-center py-5"><i class="bi bi-compass text-warning display-3"></i><h2 class="mt-3">Page introuvable</h2><p class="text-secondary">L’adresse demandée n’existe pas.</p><a class="btn btn-primary" href="/"><i class="bi bi-house me-1"></i>Retour au tableau de bord</a></div></div></div></div>
+<?php require __DIR__ . '/../partials/admin_shell_end.php'; ?>

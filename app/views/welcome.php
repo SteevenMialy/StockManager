@@ -1,22 +1,8 @@
 <?php
-$pageTitle = $pageTitle ?? 'Accueil';
+$pageTitle = $pageTitle ?? 'Administration';
 $breadcrumb = $breadcrumb ?? $pageTitle;
+$message = $message ?? 'Bienvenue dans StockManager.';
+require __DIR__ . '/partials/admin_shell_start.php';
 ?>
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> - StockManager</title>
-</head>
-<body>
-    <?php require __DIR__ . '/partials/navigation.php'; ?>
-    <main>
-        <nav aria-label="Fil d'Ariane"><a href="/">Accueil</a> &gt; <?= htmlspecialchars($breadcrumb, ENT_QUOTES, 'UTF-8') ?></nav>
-        <h1><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1>
-        <?php if (!empty($message)): ?>
-            <p><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>
-        <?php endif; ?>
-    </main>
-</body>
-</html>
+<div class="card"><div class="card-body"><div class="d-flex align-items-center gap-3"><i class="bi bi-check-circle-fill text-success fs-1"></i><div><h4 class="mb-1"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></h4><p class="text-secondary mb-0">Utilisez le menu pour gérer votre stock.</p></div></div></div></div>
+<?php require __DIR__ . '/partials/admin_shell_end.php'; ?>

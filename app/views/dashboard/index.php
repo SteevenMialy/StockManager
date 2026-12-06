@@ -3,51 +3,36 @@ $indicators = $indicators ?? [];
 $alerts = $alerts ?? [];
 $updatedAt = $updated_at ?? '';
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$pageTitle = 'Tableau de bord';
+$breadcrumb = 'Tableau de bord';
+require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tableau de bord - StockManager</title>
-</head>
-<body>
-    <?php require __DIR__ . '/../partials/navigation.php'; ?>
-    <main>
-        <nav aria-label="Fil d'Ariane"><a href="/">Accueil</a> &gt; Tableau de bord</nav>
-        <h1>Tableau de bord</h1>
-        <p>Indicateurs mis à jour le <?= $escape($updatedAt) ?></p>
-        <section aria-label="Indicateurs clés">
-            <article><h2>Valeur du stock</h2><p><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> €</p></article>
-            <article><h2>Produits en alerte</h2><p><?= (int) ($indicators['alert_count'] ?? 0) ?></p></article>
-            <article><h2>Mouvements aujourd'hui</h2><p><?= (int) ($indicators['today_movements'] ?? 0) ?></p></article>
-            <article><h2>Mouvements ce mois</h2><p><?= (int) ($indicators['month_movements'] ?? 0) ?></p></article>
-        </section>
-        <section aria-labelledby="alerts-title">
-            <h2 id="alerts-title">Alertes de stock</h2>
-            <?php if ($alerts === []): ?>
-                <p>Aucune alerte de stock actuellement.</p>
-            <?php else: ?>
-                <table>
-                    <thead><tr><th>Produit</th><th>Catégorie</th><th>Stock actuel</th><th>Seuil</th><th>État</th></tr></thead>
-                    <tbody>
+<div class="row">
+    <div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> €</h3><p>Valeur du stock</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div>
+    <div class="col-lg-3 col-6"><div class="small-box text-bg-warning"><div class="inner"><h3><?= (int) ($indicators['alert_count'] ?? 0) ?></h3><p>Produits en alerte</p></div><i class="small-box-icon bi bi-exclamation-triangle"></i></div></div>
+    <div class="col-lg-3 col-6"><div class="small-box text-bg-success"><div class="inner"><h3><?= (int) ($indicators['today_movements'] ?? 0) ?></h3><p>Mouvements aujourd'hui</p></div><i class="small-box-icon bi bi-arrow-left-right"></i></div></div>
+    <div class="col-lg-3 col-6"><div class="small-box text-bg-info"><div class="inner"><h3><?= (int) ($indicators['month_movements'] ?? 0) ?></h3><p>Mouvements ce mois</p></div><i class="small-box-icon bi bi-calendar3"></i></div></div>
+</div>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h3 class="card-title"><i class="bi bi-exclamation-triangle me-2"></i>Alertes de stock</h3><div class="card-tools small text-secondary">Mise à jour : <?= $escape($updatedAt) ?></div></div>
+            <div class="card-body p-0">
+                <?php if ($alerts === []): ?>
+                    <div class="alert alert-info m-3 mb-0"><i class="bi bi-info-circle me-1"></i>Aucune alerte de stock actuellement.</div>
+                <?php else: ?>
+                    <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Produit</th><th>Catégorie</th><th>Stock</th><th>Seuil</th><th>État</th></tr></thead><tbody>
                     <?php foreach ($alerts as $alert): ?>
-                        <tr>
-                            <td><?= $escape((string) $alert['nom']) ?> (<?= $escape((string) $alert['reference']) ?>)</td>
-                            <td><?= $escape((string) $alert['categorie']) ?></td>
-                            <td><?= (float) $alert['stock_actuel'] ?></td>
-                            <td><?= (float) $alert['seuil_alerte'] ?></td>
-                            <td><?= (float) $alert['stock_actuel'] <= 0 ? 'Rupture' : 'Sous le seuil' ?></td>
-                        </tr>
+                        <tr><td class="fw-semibold"><?= $escape((string) $alert['nom']) ?><br><small class="text-secondary"><?= $escape((string) $alert['reference']) ?></small></td><td><?= $escape((string) $alert['categorie']) ?></td><td><?= (float) $alert['stock_actuel'] ?></td><td><?= (float) $alert['seuil_alerte'] ?></td><td><span class="badge text-bg-<?= (float) $alert['stock_actuel'] <= 0 ? 'danger' : 'warning' ?>"><?= (float) $alert['stock_actuel'] <= 0 ? 'Rupture' : 'Sous le seuil' ?></span></td></tr>
                     <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-        </section>
-        <section aria-labelledby="charts-title">
-            <h2 id="charts-title">Graphiques</h2>
-            <p>Les graphiques seront disponibles après l’enregistrement des premiers mouvements de stock.</p>
-        </section>
-    </main>
-</body>
-</html>
+                    </tbody></table></div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-header"><h3 class="card-title"><i class="bi bi-lightning-charge me-2"></i>Actions rapides</h3></div><div class="card-body d-grid gap-2"><?php if (($_SESSION['user']['role'] ?? '') === 'admin'): ?><a class="btn btn-primary" href="/categories/nouveau"><i class="bi bi-plus-lg me-1"></i>Nouvelle catégorie</a><?php endif; ?><a class="btn btn-outline-secondary" href="/categories"><i class="bi bi-tags me-1"></i>Consulter les catégories</a></div></div>
+        <div class="card"><div class="card-header"><h3 class="card-title"><i class="bi bi-bar-chart me-2"></i>Graphiques</h3></div><div class="card-body text-secondary">Les graphiques seront disponibles après l’enregistrement des premiers mouvements.</div></div>
+    </div>
+</div>
+<?php require __DIR__ . '/../partials/admin_shell_end.php'; ?>

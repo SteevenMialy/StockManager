@@ -1,0 +1,69 @@
+<?php
+$pageTitle = $pageTitle ?? 'StockManager';
+$breadcrumb = $breadcrumb ?? $pageTitle;
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$currentUser = $_SESSION['user'] ?? null;
+$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$isActive = static function (string $path) use ($currentPath): string {
+    return $currentPath === $path || ($path !== '/' && strpos($currentPath, $path . '/') === 0) ? ' active' : '';
+};
+?>
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $escape((string) $pageTitle) ?> - StockManager</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/styles/overlayscrollbars.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.4/dist/css/adminlte.min.css">
+    <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+        <div class="container-fluid">
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button"><i class="bi bi-list"></i></a></li>
+                <li class="nav-item d-none d-md-block"><span class="nav-link fw-semibold">StockManager</span></li>
+            </ul>
+            <ul class="navbar-nav ms-auto">
+                <?php if ($currentUser !== null): ?>
+                    <li class="nav-item d-flex align-items-center me-3 small text-secondary">
+                        <i class="bi bi-person-circle me-1"></i><?= $escape((string) $currentUser['nom']) ?>
+                    </li>
+                    <li class="nav-item">
+                        <form method="post" action="/logout">
+                            <input type="hidden" name="csrf_token" value="<?= $escape(\app\utils\Csrf::token()) ?>">
+                            <button class="btn btn-outline-secondary btn-sm mt-1" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Déconnexion</button>
+                        </form>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </div>
+    </nav>
+    <aside class="app-sidebar bg-dark shadow" data-bs-theme="dark">
+        <div class="sidebar-brand">
+            <a href="/" class="brand-link"><i class="bi bi-box-seam me-2"></i><span class="brand-text fw-light">StockManager</span></a>
+        </div>
+        <div class="sidebar-wrapper">
+            <nav class="mt-2" aria-label="Navigation principale">
+                <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+                    <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p>Tableau de bord</p></a></li>
+                    <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p>Catégories</p></a></li>
+                    <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p>Mouvements</p></a></li>
+                    <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
+                        <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p>Administration</p></a></li>
+                    <?php endif; ?>
+                    <li class="nav-item"><a href="/profil" class="nav-link<?= $isActive('/profil') ?>"><i class="nav-icon bi bi-person-circle"></i><p>Mon profil</p></a></li>
+                </ul>
+            </nav>
+        </div>
+    </aside>
+    <main class="app-main">
+        <div class="app-content-header">
+            <div class="container-fluid">
+                <div class="row"><div class="col-sm-6"><h3 class="mb-0"><?= $escape((string) $pageTitle) ?></h3></div><div class="col-sm-6"><ol class="breadcrumb float-sm-end"><li class="breadcrumb-item"><a href="/">Accueil</a></li><li class="breadcrumb-item active"><?= $escape((string) $breadcrumb) ?></li></ol></div></div>
+            </div>
+        </div>
+        <div class="app-content"><div class="container-fluid">
