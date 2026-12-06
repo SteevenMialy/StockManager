@@ -141,3 +141,39 @@ Ce document détaille la répartition des tâches entre **Steeven** et **Houssen
   * Export CSV/PDF de l'état du stock et de l'historique des mouvements.
 
   * Interface de gestion des utilisateurs réservée à l'administrateur.
+
+## Compléments à ajouter avant le développement
+
+### Sécurité transversale
+
+* \[ \] Ajouter une protection CSRF à tous les formulaires qui créent, modifient ou suppriment des données, avec vérification côté serveur.
+* \[ \] Sécuriser les cookies de session (`HttpOnly`, `Secure` en HTTPS, `SameSite`) et détruire complètement la session lors de la déconnexion.
+* \[ \] Limiter techniquement les tentatives de connexion avec un délai progressif ou un blocage temporaire.
+* \[ \] Vérifier la propriété des données et les droits dans chaque route, y compris lors d'un accès direct par identifiant.
+* \[ \] Journaliser les actions sensibles : connexion, suppression, modification des droits et changements importants.
+
+### Formulaires et retour utilisateur
+
+* \[ \] Distinguer clairement les routes de création et de modification et proposer un bouton « Annuler ».
+* \[ \] Contrôler les formats décimaux, les dates incohérentes et les longueurs maximales des champs.
+* \[ \] Afficher un message d'erreur précis par champ et un indicateur de chargement pour les traitements longs.
+* \[ \] Ajouter une protection anti-double soumission côté serveur, en plus de la désactivation visuelle du bouton.
+
+### Stock et concurrence
+
+* \[ \] Garantir que la sortie de stock est atomique en cas d'actions simultanées : verrouiller les données nécessaires, vérifier puis insérer dans la même transaction.
+* \[ \] Tester deux sorties simultanées sur le même produit afin de garantir qu'aucun stock négatif ne peut apparaître.
+
+### Tableau de bord
+
+* \[ \] Permettre de choisir une période (jour, semaine, mois), afficher la date de mise à jour et prévoir un état explicite lorsqu'un graphique ne contient aucune donnée.
+
+### Suppression et périmètre
+
+* \[ \] Prévoir, si possible, une suppression logique avec restauration au lieu d'un effacement irréversible.
+* \[ \] Documenter dans le README les fonctions hors périmètre, notamment inscription, mot de passe oublié et vérification d'e-mail si elles ne sont pas exigées.
+
+### Tests supplémentaires
+
+* \[ \] Tester un token CSRF absent ou invalide, l'expiration de session et les cookies de session.
+* \[ \] Tester les actions admin appelées directement, les contrôles de propriété et la traçabilité des suppressions.

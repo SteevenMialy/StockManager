@@ -1,0 +1,8 @@
+/database/*.sqlite
+/database/*.sqlite-journal
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+/app/config/config.php
+/app/cache/*
+/app/log/*
+!.gitkeep
