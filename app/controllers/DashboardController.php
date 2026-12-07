@@ -18,9 +18,13 @@ final class DashboardController
 
     public function index(): void
     {
+        $requestedPeriod = (string) ($this->app->request()->query->period ?? 'month');
+        $period = in_array($requestedPeriod, ['day', 'week', 'month'], true) ? $requestedPeriod : 'month';
         $this->app->render('dashboard/index', [
-            'indicators' => $this->dashboard->indicators(),
+            'indicators' => $this->dashboard->indicators($period),
             'alerts' => $this->dashboard->alerts(),
+            'chart' => $this->dashboard->chartData($period),
+            'period' => $period,
             'updated_at' => date('d/m/Y H:i'),
         ]);
     }

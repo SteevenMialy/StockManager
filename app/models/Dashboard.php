@@ -12,8 +12,9 @@ final class Dashboard
     {
     }
 
-    public function indicators(): array
+    public function indicators(string $period = 'month'): array
     {
+        $periodStart = $this->periodStart($period);
         return [
             'stock_value' => (float) $this->db->query(
                 'SELECT COALESCE(SUM(v.stock_actuel * p.prix_vente), 0)
@@ -33,7 +34,25 @@ final class Dashboard
                 "SELECT COUNT(*) FROM mouvement_stock
                  WHERE strftime('%Y-%m', date_mouvement, 'localtime') = strftime('%Y-%m', 'now', 'localtime')"
             )->fetchColumn(),
+            'period_movements' => (int) $this->db->query(
+                "SELECT COUNT(*) FROM mouvement_stock WHERE date(date_mouvement, 'localtime') >= {$periodStart}"
+            )->fetchColumn(),
         ];
+    }
+
+    public function chartData(string $period = 'month'): array
+    {
+        $periodStart = $this->periodStart($period);
+        $statement = $this->db->query(
+            "SELECT date(m.date_mouvement, 'localtime') AS jour,
+                    SUM(CASE WHEN tm.code = 'entree' THEN m.quantite ELSE 0 END) AS entrees,
+                    SUM(CASE WHEN tm.code = 'sortie' THEN m.quantite ELSE 0 END) AS sorties
+             FROM mouvement_stock m
+             INNER JOIN typemouvement tm ON tm.id = m.id_type_mouvement
+             WHERE date(m.date_mouvement, 'localtime') >= {$periodStart}
+             GROUP BY jour ORDER BY jour"
+        );
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function alerts(int $limit = 10): array
@@ -51,5 +70,14 @@ final class Dashboard
         $statement->bindValue(1, $limit, PDO::PARAM_INT);
         $statement->execute();
         return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function periodStart(string $period): string
+    {
+        return match ($period) {
+            'day' => "date('now', 'localtime')",
+            'week' => "date('now', '-6 days', 'localtime')",
+            default => "date('now', 'start of month', 'localtime')",
+        };
     }
 }

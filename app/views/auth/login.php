@@ -13,6 +13,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/assets/app.css">
+    <?php $cspNonce = \Flight::get('csp_nonce'); ?>
 </head>
 <body class="bg-body-tertiary">
 <main class="container min-vh-100 d-flex align-items-center justify-content-center">
@@ -23,9 +24,11 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
             <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
             <div class="mb-3"><label class="form-label" for="email">E-mail</label><input class="form-control" id="email" type="email" name="email" value="<?= $escape($email) ?>" required autocomplete="username"></div>
             <div class="mb-3"><label class="form-label" for="password">Mot de passe</label><input class="form-control" id="password" type="password" name="password" required autocomplete="current-password"></div>
+            <div class="mb-3"><label class="form-label" for="demo-account">Compte de démonstration</label><select class="form-select" id="demo-account" data-demo-account><option value="admin" data-email="admin@stockmanager.local" data-password="ChangeMe123!" selected>Administrateur</option><option value="manager" data-email="manager@stockmanager.local" data-password="ChangeMe123!">Gestionnaire</option><option value="user" data-email="user@stockmanager.local" data-password="ChangeMe123!">Utilisateur</option></select><div class="form-text">Sélectionnez un rôle pour remplir les identifiants de test.</div></div>
             <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Se connecter</button>
         </form>
     </div></div>
 </main>
+<script nonce="<?= htmlspecialchars((string) $cspNonce, ENT_QUOTES, 'UTF-8') ?>" src="/assets/app.js"></script>
 </body>
 </html>

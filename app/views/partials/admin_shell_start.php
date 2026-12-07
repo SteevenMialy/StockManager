@@ -7,6 +7,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
 $isActive = static function (string $path) use ($currentPath): string {
     return $currentPath === $path || ($path !== '/' && strpos($currentPath, $path . '/') === 0) ? ' active' : '';
 };
+$cspNonce = \Flight::get('csp_nonce');
 ?>
 <!doctype html>
 <html lang="fr">
@@ -18,6 +19,7 @@ $isActive = static function (string $path) use ($currentPath): string {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/styles/overlayscrollbars.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.4/dist/css/adminlte.min.css">
     <link rel="stylesheet" href="/assets/app.css">
+    <script nonce="<?= htmlspecialchars((string) $cspNonce, ENT_QUOTES, 'UTF-8') ?>" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
 <div class="app-wrapper">

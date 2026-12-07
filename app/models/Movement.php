@@ -32,7 +32,7 @@ final class Movement
              INNER JOIN typemouvement tm ON tm.id = m.id_type_mouvement
              INNER JOIN utilisateur u ON u.id = m.id_utilisateur
              LEFT JOIN fournisseur f ON f.id = m.id_fournisseur ' . $where . '
-             ORDER BY m.date_mouvement DESC, m.id DESC
+             ORDER BY ' . $this->orderBy($filters) . '
              LIMIT ? OFFSET ?'
         );
         foreach ($params as $index => $param) {
@@ -82,5 +82,21 @@ final class Movement
             $params[] = $filters['date_to'];
         }
         return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $params];
+    }
+
+    private function orderBy(array $filters): string
+    {
+        $columns = [
+            'date' => 'm.date_mouvement',
+            'type' => 'tm.code',
+            'produit' => 'p.nom',
+            'quantite' => 'm.quantite',
+            'fournisseur' => 'f.nom',
+            'utilisateur' => 'u.nom',
+            'motif' => 'm.motif',
+        ];
+        $column = $columns[$filters['sort'] ?? 'date'] ?? $columns['date'];
+        $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        return $column . ' ' . $direction . ', m.id DESC';
     }
 }

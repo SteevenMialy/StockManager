@@ -27,7 +27,14 @@ final class MovementController
             'user_id' => trim((string) ($query->user_id ?? '')),
             'date_from' => trim((string) ($query->date_from ?? '')),
             'date_to' => trim((string) ($query->date_to ?? '')),
+            'sort' => trim((string) ($query->sort ?? 'date')),
+            'direction' => trim((string) ($query->direction ?? 'desc')),
         ];
+        $currentUser = $_SESSION['user'] ?? null;
+        $canViewAll = in_array($currentUser['role'] ?? '', ['gestionnaire', 'admin'], true);
+        if (!$canViewAll) {
+            $filters['user_id'] = (string) ($currentUser['id'] ?? 0);
+        }
         $page = max(1, (int) ($query->page ?? 1));
         $total = $this->movements->count($filters);
 
@@ -37,6 +44,7 @@ final class MovementController
             'products' => $this->movements->products(),
             'suppliers' => $this->movements->suppliers(),
             'users' => $this->movements->users(),
+            'can_view_all' => $canViewAll,
             'page' => $page,
             'totalPages' => max(1, (int) ceil($total / self::PER_PAGE)),
         ]);
