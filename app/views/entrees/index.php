@@ -1,4 +1,7 @@
 <?php
+$page = (int) ($page ?? 1);
+$totalPages = (int) ($totalPages ?? 1);
+$total = (int) ($total ?? 0);
 ?>
 <div class="text-right" style="margin-bottom:0.75rem;">
 	<a href="/entrees/ajouter" class="btn">+ Nouvelle entrée</a>
@@ -32,5 +35,16 @@
 		</tbody>
 	</table>
 	</div>
-	<p class="small">Dernières entrées affichées (50 max).</p>
+	<?php if ($totalPages > 1): ?>
+		<nav class="pagination-nav" aria-label="Pagination des entrées de stock">
+			<p class="small text-center">Page <?= $page ?> sur <?= $totalPages ?> · <?= $total ?> entrée(s)</p>
+			<div style="display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap;">
+				<?php if ($page > 1): ?><a class="btn ghost" href="/entrees?page=<?= $page - 1 ?>" rel="prev">Précédent</a><?php endif; ?>
+				<?php for ($number = 1; $number <= $totalPages; $number++): ?>
+					<a class="<?= $number === $page ? 'btn' : 'btn ghost' ?>" href="/entrees?page=<?= $number ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a>
+				<?php endfor; ?>
+				<?php if ($page < $totalPages): ?><a class="btn ghost" href="/entrees?page=<?= $page + 1 ?>" rel="next">Suivant</a><?php endif; ?>
+			</div>
+		</nav>
+	<?php endif; ?>
 <?php endif; ?>

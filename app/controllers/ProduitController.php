@@ -7,6 +7,8 @@ use flight\Engine;
 
 class ProduitController
 {
+	private const HISTORY_PER_PAGE = 15;
+
 	public function __construct(protected Engine $app) {}
 
 	private function db()
@@ -127,6 +129,7 @@ class ProduitController
 	{
 		$id = (int) $id;
 		$db = $this->db();
+		$page = max(1, (int) ($_GET['page'] ?? 1));
 		$stmt = $db->prepare('
 			SELECT p.id AS id_produit, p.reference, p.nom, p.description, p.id_categorie, c.nom AS categorie,
 			       p.prix_achat, p.prix_vente, p.seuil_alerte, p.created_at AS date_creation,
@@ -159,8 +162,27 @@ class ProduitController
 			$historySql .= ' AND ms.id_utilisateur = ?';
 			$historyParams[] = (int) ($currentUser['id'] ?? 0);
 		}
-		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC LIMIT 50');
-		$hist->execute($historyParams);
+		$countSql = 'SELECT COUNT(*) FROM mouvement_stock ms
+			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			JOIN utilisateur u ON u.id = ms.id_utilisateur
+			WHERE ms.id_produit = ?';
+		$countParams = [$id];
+		if (!in_array($currentUser['role'] ?? '', ['gestionnaire', 'admin'], true)) {
+			$countSql .= ' AND ms.id_utilisateur = ?';
+			$countParams[] = (int) ($currentUser['id'] ?? 0);
+		}
+		$countStatement = $db->prepare($countSql);
+		$countStatement->execute($countParams);
+		$totalHistory = (int) $countStatement->fetchColumn();
+		$totalHistoryPages = max(1, (int) ceil($totalHistory / self::HISTORY_PER_PAGE));
+		$page = min($page, $totalHistoryPages);
+		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC, ms.id DESC LIMIT ? OFFSET ?');
+		foreach ($historyParams as $index => $param) {
+			$hist->bindValue($index + 1, $param, \PDO::PARAM_INT);
+		}
+		$hist->bindValue(count($historyParams) + 1, self::HISTORY_PER_PAGE, \PDO::PARAM_INT);
+		$hist->bindValue(count($historyParams) + 2, ($page - 1) * self::HISTORY_PER_PAGE, \PDO::PARAM_INT);
+		$hist->execute();
 		$historique = $hist->fetchAll();
 
 		stock_render($this->app, 'produits/detail', [
@@ -168,6 +190,9 @@ class ProduitController
 			'active' => '/produits',
 			'produit' => $produit,
 			'historique' => $historique,
+			'history_page' => $page,
+			'history_total_pages' => $totalHistoryPages,
+			'history_total' => $totalHistory,
 			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],

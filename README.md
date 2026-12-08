@@ -50,6 +50,10 @@ Les modifications de produits et fournisseurs, ainsi que les entrées de stock, 
 - Les gestionnaires et administrateurs consultent les commandes et en font évoluer le statut depuis l’écran « Commandes ».
 - Pour une base SQLite existante, appliquer une seule fois `php database/migrate_visitor_orders.php`. Le script préserve les utilisateurs existants et crée les tables de commande.
 
+## Listes et pagination
+
+Les listes de produits, fournisseurs, catégories, mouvements, comptes, entrées de stock, commandes, catalogue client et état du stock sont paginées pour limiter le nombre de lignes chargées à chaque page. Les historiques d’un produit et d’un fournisseur le sont aussi. Les filtres et tris restent appliqués lors du changement de page.
+
 ## Fonctionnalités réalisées par Steeven
 
 - Authentification avec `password_hash()` et `password_verify()`.

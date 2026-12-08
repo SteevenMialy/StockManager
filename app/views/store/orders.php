@@ -1,6 +1,9 @@
 <?php
 $orders = $orders ?? [];
 $flash = $flash ?? null;
+$page = (int) ($page ?? 1);
+$totalPages = (int) ($totalPages ?? 1);
+$total = (int) ($total ?? 0);
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $statusLabels = ['nouvelle' => 'Nouvelle', 'confirmee' => 'Confirmée', 'preparation' => 'En préparation', 'expediee' => 'Expédiée', 'livree' => 'Livrée', 'annulee' => 'Annulée'];
 ?>
@@ -16,4 +19,5 @@ $statusLabels = ['nouvelle' => 'Nouvelle', 'confirmee' => 'Confirmée', 'prepara
             <?php foreach ($orders as $order): ?><tr><td>#<?= (int) $order['id'] ?></td><td><?= $escape((string) $order['created_at']) ?></td><td><?= $escape($statusLabels[$order['statut']] ?? (string) $order['statut']) ?></td><td><?= number_format((float) $order['total'], 2, ',', ' ') ?> €</td><td><a class="btn btn-sm btn-outline-primary" href="/mes-commandes/<?= (int) $order['id'] ?>">Détails</a></td></tr><?php endforeach; ?>
         </tbody></table></div><?php endif; ?>
     </div></div>
+    <?php if ($totalPages > 1): ?><nav class="mt-3" aria-label="Pagination de mes commandes"><p class="small text-secondary">Page <?= $page ?> sur <?= $totalPages ?> · <?= $total ?> commande(s)</p><ul class="pagination justify-content-center"><?php if ($page > 1): ?><li class="page-item"><a class="page-link" href="/mes-commandes?page=<?= $page - 1 ?>" rel="prev">Précédent</a></li><?php endif; ?><?php for ($number = 1; $number <= $totalPages; $number++): ?><li class="page-item<?= $number === $page ? ' active' : '' ?>"><a class="page-link" href="/mes-commandes?page=<?= $number ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a></li><?php endfor; ?><?php if ($page < $totalPages): ?><li class="page-item"><a class="page-link" href="/mes-commandes?page=<?= $page + 1 ?>" rel="next">Suivant</a></li><?php endif; ?></ul></nav><?php endif; ?>
 </main></body></html>

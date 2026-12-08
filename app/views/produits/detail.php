@@ -5,6 +5,9 @@ $statut = $p['statut'] ?? 'Tous';
 $badgeClass = $statut === 'Rupture' ? 'badge alert' : ($statut === 'En alerte' ? 'badge watch' : 'badge ok');
 $isAdmin = ($user['role'] ?? '') === 'admin';
 $canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
+$historyPage = (int) ($history_page ?? 1);
+$historyTotalPages = (int) ($history_total_pages ?? 1);
+$historyTotal = (int) ($history_total ?? 0);
 ?>
 <div class="form" style="max-width:640px;">
 	<h2 style="margin-top:0;">Produit — <?= htmlspecialchars($p['reference']) ?></h2>
@@ -37,7 +40,7 @@ $canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
 
 <?php if (!empty($historique)): ?>
 	<div style="max-width:900px;">
-		<h3>Historique des mouvements (50 derniers)</h3>
+		<h3>Historique des mouvements</h3>
 		<div class="stock-table-wrap">
 		<table>
 			<thead>
@@ -67,6 +70,18 @@ $canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
 			</tbody>
 		</table>
 		</div>
+		<?php if ($historyTotalPages > 1): ?>
+			<nav class="pagination-nav" aria-label="Pagination de l’historique des mouvements">
+				<p class="small text-center">Page <?= $historyPage ?> sur <?= $historyTotalPages ?> · <?= $historyTotal ?> mouvement(s)</p>
+				<div style="display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap;">
+					<?php if ($historyPage > 1): ?><a class="btn ghost" href="/produits/<?= (int) $p['id_produit'] ?>?page=<?= $historyPage - 1 ?>" rel="prev">Précédent</a><?php endif; ?>
+					<?php for ($number = 1; $number <= $historyTotalPages; $number++): ?>
+						<a class="<?= $number === $historyPage ? 'btn' : 'btn ghost' ?>" href="/produits/<?= (int) $p['id_produit'] ?>?page=<?= $number ?>"<?= $number === $historyPage ? ' aria-current="page"' : '' ?>><?= $number ?></a>
+					<?php endfor; ?>
+					<?php if ($historyPage < $historyTotalPages): ?><a class="btn ghost" href="/produits/<?= (int) $p['id_produit'] ?>?page=<?= $historyPage + 1 ?>" rel="next">Suivant</a><?php endif; ?>
+				</div>
+			</nav>
+		<?php endif; ?>
 	</div>
 <?php else: ?>
 	<div class="empty">Aucun mouvement enregistré pour ce produit.</div>

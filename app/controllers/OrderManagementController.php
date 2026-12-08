@@ -11,6 +11,7 @@ use flight\Engine;
 
 final class OrderManagementController
 {
+    private const PER_PAGE = 20;
     private Order $orders;
 
     public function __construct(private Engine $app)
@@ -20,8 +21,15 @@ final class OrderManagementController
 
     public function index(): void
     {
+        $page = max(1, (int) ($this->app->request()->query->page ?? 1));
+        $total = $this->orders->countForManagement();
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($page, $totalPages);
         $this->app->render('orders/index', [
-            'orders' => $this->orders->forManagement(),
+            'orders' => $this->orders->forManagement(self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'flash' => $this->consumeFlash(),
         ]);
     }

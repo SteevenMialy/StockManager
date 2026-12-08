@@ -5,9 +5,16 @@ $cartProducts = $cart_products ?? [];
 $search = $search ?? '';
 $user = $user ?? null;
 $flash = $flash ?? null;
+$page = (int) ($page ?? 1);
+$totalPages = (int) ($totalPages ?? 1);
+$total = (int) ($total ?? 0);
 $cartIsStale = count($cartProducts) < count($cart);
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $csrfToken = $csrf_token ?? '';
+$pageUrl = static fn(int $number): string => '/boutique?' . http_build_query(array_filter([
+    'q' => $search,
+    'page' => $number,
+], static fn($value): bool => $value !== ''));
 ?>
 <!doctype html>
 <html lang="fr">
@@ -73,6 +80,16 @@ $csrfToken = $csrf_token ?? '';
                         </div>
                     <?php endforeach; ?>
                 </div>
+            <?php endif; ?>
+            <?php if ($totalPages > 1): ?>
+                <nav class="mt-4" aria-label="Pagination du catalogue">
+                    <p class="small text-secondary text-center"><?= $total ?> produit(s) · page <?= $page ?> sur <?= $totalPages ?></p>
+                    <ul class="pagination justify-content-center">
+                        <?php if ($page > 1): ?><li class="page-item"><a class="page-link" href="<?= $escape($pageUrl($page - 1)) ?>" rel="prev">Précédent</a></li><?php endif; ?>
+                        <?php for ($number = 1; $number <= $totalPages; $number++): ?><li class="page-item<?= $number === $page ? ' active' : '' ?>"><a class="page-link" href="<?= $escape($pageUrl($number)) ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a></li><?php endfor; ?>
+                        <?php if ($page < $totalPages): ?><li class="page-item"><a class="page-link" href="<?= $escape($pageUrl($page + 1)) ?>" rel="next">Suivant</a></li><?php endif; ?>
+                    </ul>
+                </nav>
             <?php endif; ?>
         </section>
         <aside class="col-lg-4" aria-label="Panier">

@@ -10,6 +10,7 @@ use flight\Engine;
 
 final class AdminController
 {
+    private const PER_PAGE = 20;
     private User $users;
 
     public function __construct(private Engine $app)
@@ -19,8 +20,15 @@ final class AdminController
 
     public function index(): void
     {
+        $page = max(1, (int) ($this->app->request()->query->page ?? 1));
+        $total = $this->users->countForAdministration();
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($page, $totalPages);
         $this->app->render('admin/users', [
-            'users' => $this->users->allForAdministration(),
+            'users' => $this->users->forAdministration(self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'flash' => $this->consumeFlash(),
             'csrf_token' => Csrf::token(),
         ]);

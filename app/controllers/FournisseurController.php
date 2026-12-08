@@ -7,6 +7,9 @@ use flight\Engine;
 
 class FournisseurController
 {
+	private const PER_PAGE = 15;
+	private const HISTORY_PER_PAGE = 15;
+
 	public function __construct(protected Engine $app) {}
 
 	private function db()
@@ -24,24 +27,38 @@ class FournisseurController
 		$db = $this->db();
 		$search = trim($_GET['q'] ?? '');
 		$sort = $_GET['sort'] ?? 'nom';
+		$page = max(1, (int) ($_GET['page'] ?? 1));
 		$dir = strtolower($_GET['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
 		$allowedSorts = ['nom', 'contact', 'telephone', 'created_at'];
 		if (!in_array($sort, $allowedSorts, true)) {
 			$sort = 'nom';
 		}
 
-		$sql = 'SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation
-			FROM fournisseur';
+		$where = '';
 		$params = [];
 		if ($search !== '') {
-			$sql .= ' WHERE nom LIKE ? OR contact LIKE ? OR telephone LIKE ?';
+			$where = ' WHERE nom LIKE ? OR contact LIKE ? OR telephone LIKE ?';
 			$like = '%' . $search . '%';
 			$params = [$like, $like, $like];
 		}
+		$countStatement = $db->prepare('SELECT COUNT(*) FROM fournisseur' . $where);
+		$countStatement->execute($params);
+		$total = (int) $countStatement->fetchColumn();
+
+		$sql = 'SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation
+			FROM fournisseur';
+		$sql .= $where;
 		$orderColumn = $sort === 'created_at' ? 'created_at' : $sort;
-		$sql .= ' ORDER BY ' . $orderColumn . ' ' . $dir;
+		$sql .= ' ORDER BY ' . $orderColumn . ' ' . $dir . ', id ASC LIMIT ? OFFSET ?';
 		$stmt = $db->prepare($sql);
-		$stmt->execute($params);
+		foreach ($params as $index => $param) {
+			$stmt->bindValue($index + 1, $param, \PDO::PARAM_STR);
+		}
+		$stmt->bindValue(count($params) + 1, self::PER_PAGE, \PDO::PARAM_INT);
+		$totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+		$page = min($page, $totalPages);
+		$stmt->bindValue(count($params) + 2, ($page - 1) * self::PER_PAGE, \PDO::PARAM_INT);
+		$stmt->execute();
 		$rows = $stmt->fetchAll();
 
 		stock_render($this->app, 'fournisseurs/index', [
@@ -51,6 +68,10 @@ class FournisseurController
 			'search' => $search,
 			'sort' => $sort,
 			'dir' => $dir,
+			'page' => $page,
+			'totalPages' => $totalPages,
+			'total' => $total,
+			'perPage' => self::PER_PAGE,
 			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
@@ -63,6 +84,7 @@ class FournisseurController
 	{
 		$id = (int) $id;
 		$db = $this->db();
+		$page = max(1, (int) ($_GET['page'] ?? 1));
 		$stmt = $db->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, email, adresse, created_at AS date_creation FROM fournisseur WHERE id = ?');
 		$stmt->execute([$id]);
 		$fournisseur = $stmt->fetch();
@@ -85,8 +107,27 @@ class FournisseurController
 			$historySql .= ' AND ms.id_utilisateur = ?';
 			$historyParams[] = (int) ($currentUser['id'] ?? 0);
 		}
-		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC');
-		$hist->execute($historyParams);
+		$countSql = 'SELECT COUNT(*) FROM mouvement_stock ms
+			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			JOIN produit p ON p.id = ms.id_produit
+			WHERE ms.id_fournisseur = ? AND tm.code = \'entree\'';
+		$countParams = [$id];
+		if (!in_array($currentUser['role'] ?? '', ['gestionnaire', 'admin'], true)) {
+			$countSql .= ' AND ms.id_utilisateur = ?';
+			$countParams[] = (int) ($currentUser['id'] ?? 0);
+		}
+		$countStatement = $db->prepare($countSql);
+		$countStatement->execute($countParams);
+		$totalHistory = (int) $countStatement->fetchColumn();
+		$totalHistoryPages = max(1, (int) ceil($totalHistory / self::HISTORY_PER_PAGE));
+		$page = min($page, $totalHistoryPages);
+		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC, ms.id DESC LIMIT ? OFFSET ?');
+		foreach ($historyParams as $index => $param) {
+			$hist->bindValue($index + 1, $param, \PDO::PARAM_INT);
+		}
+		$hist->bindValue(count($historyParams) + 1, self::HISTORY_PER_PAGE, \PDO::PARAM_INT);
+		$hist->bindValue(count($historyParams) + 2, ($page - 1) * self::HISTORY_PER_PAGE, \PDO::PARAM_INT);
+		$hist->execute();
 		$historique = $hist->fetchAll();
 
 		stock_render($this->app, 'fournisseurs/detail', [
@@ -94,6 +135,9 @@ class FournisseurController
 			'active' => '/fournisseurs',
 			'fournisseur' => $fournisseur,
 			'historique' => $historique,
+			'history_page' => $page,
+			'history_total_pages' => $totalHistoryPages,
+			'history_total' => $totalHistory,
 			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],

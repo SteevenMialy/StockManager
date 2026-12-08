@@ -2,6 +2,9 @@
 <?php $canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true); ?>
 <?php $isAdmin = ($user['role'] ?? '') === 'admin'; ?>
 <?php $canViewCosts = $canManage; ?>
+<?php $historyPage = (int) ($history_page ?? 1); ?>
+<?php $historyTotalPages = (int) ($history_total_pages ?? 1); ?>
+<?php $historyTotal = (int) ($history_total ?? 0); ?>
 <div class="form" style="max-width:640px;">
 	<h2 style="margin-top:0;">Fournisseur — <?= htmlspecialchars($f['nom']) ?></h2>
 	<div class="stock-table-wrap stock-table-wrap--compact">
@@ -13,6 +16,18 @@
 		<tr><th>Créé le</th><td><?= htmlspecialchars($f['date_creation'] ?? '') ?></td></tr>
 	</table>
 	</div>
+	<?php if ($historyTotalPages > 1): ?>
+		<nav class="pagination-nav" aria-label="Pagination de l’historique des entrées">
+			<p class="small text-center">Page <?= $historyPage ?> sur <?= $historyTotalPages ?> · <?= $historyTotal ?> entrée(s)</p>
+			<div style="display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap;">
+				<?php if ($historyPage > 1): ?><a class="btn ghost" href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>?page=<?= $historyPage - 1 ?>" rel="prev">Précédent</a><?php endif; ?>
+				<?php for ($number = 1; $number <= $historyTotalPages; $number++): ?>
+					<a class="<?= $number === $historyPage ? 'btn' : 'btn ghost' ?>" href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>?page=<?= $number ?>"<?= $number === $historyPage ? ' aria-current="page"' : '' ?>><?= $number ?></a>
+				<?php endfor; ?>
+				<?php if ($historyPage < $historyTotalPages): ?><a class="btn ghost" href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>?page=<?= $historyPage + 1 ?>" rel="next">Suivant</a><?php endif; ?>
+			</div>
+		</nav>
+	<?php endif; ?>
 	<div class="actions" style="gap:0.5rem;">
 		<?php if ($canManage): ?>
 			<a href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>/modifier" class="btn">Modifier</a>

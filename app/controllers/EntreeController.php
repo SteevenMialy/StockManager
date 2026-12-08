@@ -7,6 +7,8 @@ use flight\Engine;
 
 class EntreeController
 {
+	private const PER_PAGE = 15;
+
 	public function __construct(protected Engine $app) {}
 
 	private function db()
@@ -28,6 +30,14 @@ class EntreeController
 	public function index()
 	{
 		$db = $this->db();
+		$page = max(1, (int) ($_GET['page'] ?? 1));
+		$total = (int) $db->query(
+			"SELECT COUNT(*) FROM mouvement_stock ms
+			 JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			 WHERE tm.code = 'entree'"
+		)->fetchColumn();
+		$totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+		$page = min($page, $totalPages);
 		$stmt = $db->prepare('
 			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
 			       p.reference, p.nom AS produit, f.nom AS fournisseur
@@ -36,8 +46,10 @@ class EntreeController
 			JOIN produit p ON p.id = ms.id_produit
 			LEFT JOIN fournisseur f ON f.id = ms.id_fournisseur
 			WHERE tm.code = \'entree\'
-			ORDER BY ms.date_mouvement DESC
-			LIMIT 50');
+			ORDER BY ms.date_mouvement DESC, ms.id DESC
+			LIMIT ? OFFSET ?');
+		$stmt->bindValue(1, self::PER_PAGE, \PDO::PARAM_INT);
+		$stmt->bindValue(2, ($page - 1) * self::PER_PAGE, \PDO::PARAM_INT);
 		$stmt->execute();
 		$rows = $stmt->fetchAll();
 
@@ -45,6 +57,9 @@ class EntreeController
 			'title' => 'Entrées de stock',
 			'active' => '/entrees',
 			'rows' => $rows,
+			'page' => $page,
+			'totalPages' => $totalPages,
+			'total' => $total,
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['label' => 'Entrées de stock'],

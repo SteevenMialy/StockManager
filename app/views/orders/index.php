@@ -3,6 +3,9 @@ $pageTitle = 'Commandes';
 $breadcrumb = 'Commandes';
 $orders = $orders ?? [];
 $flash = $flash ?? null;
+$page = (int) ($page ?? 1);
+$totalPages = (int) ($totalPages ?? 1);
+$total = (int) ($total ?? 0);
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $statusLabels = ['nouvelle' => 'Nouvelle', 'confirmee' => 'Confirmée', 'preparation' => 'En préparation', 'expediee' => 'Expédiée', 'livree' => 'Livrée', 'annulee' => 'Annulée'];
 require __DIR__ . '/../partials/admin_shell_start.php';
@@ -17,4 +20,5 @@ require __DIR__ . '/../partials/admin_shell_start.php';
         </tbody></table></div><?php endif; ?>
     </div>
 </div>
+<?php if ($totalPages > 1): ?><nav class="mt-3" aria-label="Pagination des commandes"><p class="small text-secondary">Page <?= $page ?> sur <?= $totalPages ?> · <?= $total ?> commande(s)</p><ul class="pagination justify-content-center"><?php if ($page > 1): ?><li class="page-item"><a class="page-link" href="/commandes?page=<?= $page - 1 ?>" rel="prev">Précédent</a></li><?php endif; ?><?php for ($number = 1; $number <= $totalPages; $number++): ?><li class="page-item<?= $number === $page ? ' active' : '' ?>"><a class="page-link" href="/commandes?page=<?= $number ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a></li><?php endfor; ?><?php if ($page < $totalPages): ?><li class="page-item"><a class="page-link" href="/commandes?page=<?= $page + 1 ?>" rel="next">Suivant</a></li><?php endif; ?></ul></nav><?php endif; ?>
 <?php require __DIR__ . '/../partials/admin_shell_end.php'; ?>

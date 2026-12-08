@@ -3,6 +3,12 @@ $sortUrl = function (string $col) use ($search, $sort, $dir): string {
 	$newDir = ($col === $sort && $dir === 'ASC') ? 'DESC' : 'ASC';
 	return '/fournisseurs?sort=' . urlencode($col) . '&dir=' . $newDir . '&q=' . urlencode($search);
 };
+$pageUrl = static fn(int $number): string => '/fournisseurs?' . http_build_query([
+	'page' => $number,
+	'sort' => $sort,
+	'dir' => strtolower($dir),
+	'q' => $search,
+]);
 $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string {
 	$isSorted = $col === $sort;
 	$arrow = $isSorted ? ($dir === 'ASC' ? ' ▲' : ' ▼') : '';
@@ -62,4 +68,16 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
 		</tbody>
 	</table>
 	</div>
+	<?php if ($totalPages > 1): ?>
+		<nav class="pagination-nav" aria-label="Pagination des fournisseurs">
+			<p class="small text-center">Page <?= (int) $page ?> sur <?= (int) $totalPages ?> · <?= (int) $total ?> fournisseur(s)</p>
+			<div style="display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap;">
+				<?php if ($page > 1): ?><a class="btn ghost" href="<?= htmlspecialchars($pageUrl($page - 1), ENT_QUOTES, 'UTF-8') ?>" rel="prev">Précédent</a><?php endif; ?>
+				<?php for ($number = 1; $number <= $totalPages; $number++): ?>
+					<a class="<?= $number === $page ? 'btn' : 'btn ghost' ?>" href="<?= htmlspecialchars($pageUrl($number), ENT_QUOTES, 'UTF-8') ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a>
+				<?php endfor; ?>
+				<?php if ($page < $totalPages): ?><a class="btn ghost" href="<?= htmlspecialchars($pageUrl($page + 1), ENT_QUOTES, 'UTF-8') ?>" rel="next">Suivant</a><?php endif; ?>
+			</div>
+		</nav>
+	<?php endif; ?>
 <?php endif; ?>

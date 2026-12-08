@@ -11,6 +11,8 @@ use flight\Engine;
 
 final class StoreController
 {
+    private const CATALOG_PER_PAGE = 12;
+    private const ORDERS_PER_PAGE = 15;
     private Order $orders;
 
     public function __construct(private Engine $app)
@@ -21,10 +23,17 @@ final class StoreController
     public function index(): void
     {
         $search = trim((string) ($this->app->request()->query->q ?? ''));
+        $page = max(1, (int) ($this->app->request()->query->page ?? 1));
+        $total = $this->orders->countAvailableProducts($search);
+        $totalPages = max(1, (int) ceil($total / self::CATALOG_PER_PAGE));
+        $page = min($page, $totalPages);
         $cart = $this->cart();
         $cartProducts = $this->orders->productsForCart($cart);
         $this->app->render('store/index', [
-            'products' => $this->orders->availableProducts($search),
+            'products' => $this->orders->paginateAvailableProducts($search, self::CATALOG_PER_PAGE, ($page - 1) * self::CATALOG_PER_PAGE),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'cart' => $cart,
             'cart_products' => $cartProducts,
             'cart_total' => $this->cartTotal($cartProducts, $cart),
@@ -151,8 +160,16 @@ final class StoreController
         if (!$this->requireVisitor()) {
             return;
         }
+        $page = max(1, (int) ($this->app->request()->query->page ?? 1));
+        $visitorId = (int) $_SESSION['user']['id'];
+        $total = $this->orders->countForVisitor($visitorId);
+        $totalPages = max(1, (int) ceil($total / self::ORDERS_PER_PAGE));
+        $page = min($page, $totalPages);
         $this->app->render('store/orders', [
-            'orders' => $this->orders->forVisitor((int) $_SESSION['user']['id']),
+            'orders' => $this->orders->forVisitor($visitorId, self::ORDERS_PER_PAGE, ($page - 1) * self::ORDERS_PER_PAGE),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'csrf_token' => Csrf::token(),
             'flash' => $this->consumeFlash(),
             'user' => $_SESSION['user'],

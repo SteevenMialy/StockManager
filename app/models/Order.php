@@ -14,7 +14,22 @@ final class Order
     {
     }
 
-    public function availableProducts(string $search = ''): array
+    public function countAvailableProducts(string $search = ''): int
+    {
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*)
+             FROM produit p
+             INNER JOIN v_stock_actuel v ON v.id_produit = p.id
+             LEFT JOIN categorie c ON c.id = p.id_categorie
+             WHERE p.actif = 1 AND v.stock_actuel > 0
+                   AND (p.nom LIKE ? OR p.reference LIKE ? OR c.nom LIKE ?)'
+        );
+        $like = '%' . $search . '%';
+        $statement->execute([$like, $like, $like]);
+        return (int) $statement->fetchColumn();
+    }
+
+    public function paginateAvailableProducts(string $search, int $limit, int $offset): array
     {
         $statement = $this->db->prepare(
             'SELECT p.id, p.reference, p.nom, p.description, p.prix_vente,
@@ -24,10 +39,16 @@ final class Order
              LEFT JOIN categorie c ON c.id = p.id_categorie
              WHERE p.actif = 1 AND v.stock_actuel > 0
                    AND (p.nom LIKE ? OR p.reference LIKE ? OR c.nom LIKE ?)
-             ORDER BY p.nom COLLATE NOCASE'
+             ORDER BY p.nom COLLATE NOCASE
+             LIMIT ? OFFSET ?'
         );
         $like = '%' . $search . '%';
-        $statement->execute([$like, $like, $like]);
+        $statement->bindValue(1, $like, PDO::PARAM_STR);
+        $statement->bindValue(2, $like, PDO::PARAM_STR);
+        $statement->bindValue(3, $like, PDO::PARAM_STR);
+        $statement->bindValue(4, $limit, PDO::PARAM_INT);
+        $statement->bindValue(5, $offset, PDO::PARAM_INT);
+        $statement->execute();
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -148,13 +169,25 @@ final class Order
         }
     }
 
-    public function forVisitor(int $visitorId): array
+    public function countForVisitor(int $visitorId): int
+    {
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*) FROM commande WHERE id_utilisateur = ?'
+        );
+        $statement->execute([$visitorId]);
+        return (int) $statement->fetchColumn();
+    }
+
+    public function forVisitor(int $visitorId, int $limit, int $offset): array
     {
         $statement = $this->db->prepare(
             'SELECT id, statut, total, created_at FROM commande
-             WHERE id_utilisateur = ? ORDER BY created_at DESC, id DESC'
+             WHERE id_utilisateur = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
         );
-        $statement->execute([$visitorId]);
+        $statement->bindValue(1, $visitorId, PDO::PARAM_INT);
+        $statement->bindValue(2, $limit, PDO::PARAM_INT);
+        $statement->bindValue(3, $offset, PDO::PARAM_INT);
+        $statement->execute();
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -170,16 +203,26 @@ final class Order
         return $order ?: null;
     }
 
-    public function forManagement(): array
+    public function countForManagement(): int
     {
-        return $this->db->query(
+        return (int) $this->db->query('SELECT COUNT(*) FROM commande')->fetchColumn();
+    }
+
+    public function forManagement(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare(
             'SELECT c.id, c.nom_livraison, c.statut, c.total, c.created_at, u.nom AS client, u.email
              FROM commande c
              INNER JOIN utilisateur u ON u.id = c.id_utilisateur
              ORDER BY CASE c.statut
                  WHEN \'nouvelle\' THEN 1 WHEN \'confirmee\' THEN 2 WHEN \'preparation\' THEN 3
-                 WHEN \'expediee\' THEN 4 WHEN \'livree\' THEN 5 ELSE 6 END, c.created_at ASC, c.id ASC'
-        )->fetchAll(PDO::FETCH_ASSOC);
+                 WHEN \'expediee\' THEN 4 WHEN \'livree\' THEN 5 ELSE 6 END, c.created_at ASC, c.id ASC
+             LIMIT ? OFFSET ?'
+        );
+        $statement->bindValue(1, $limit, PDO::PARAM_INT);
+        $statement->bindValue(2, $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function findForManagement(int $orderId): ?array

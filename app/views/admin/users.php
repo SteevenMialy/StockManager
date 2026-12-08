@@ -8,6 +8,9 @@ $roleLabels = [
     'utilisateur' => 'Utilisateur',
     'visiteur' => 'Visiteur',
 ];
+$page = (int) ($page ?? 1);
+$totalPages = (int) ($totalPages ?? 1);
+$total = (int) ($total ?? 0);
 require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
 <div class="card">
@@ -57,6 +60,16 @@ require __DIR__ . '/../partials/admin_shell_start.php';
                                             </select>
                                             <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Appliquer</button>
                                         </form>
+                                    <?php endif; ?>
+                                    <?php if ($totalPages > 1): ?>
+                                        <nav class="mt-3" aria-label="Pagination des comptes">
+                                            <p class="small text-secondary">Page <?= $page ?> sur <?= $totalPages ?> · <?= $total ?> compte(s)</p>
+                                            <ul class="pagination justify-content-center">
+                                                <?php if ($page > 1): ?><li class="page-item"><a class="page-link" href="/admin?page=<?= $page - 1 ?>" rel="prev">Précédent</a></li><?php endif; ?>
+                                                <?php for ($number = 1; $number <= $totalPages; $number++): ?><li class="page-item<?= $number === $page ? ' active' : '' ?>"><a class="page-link" href="/admin?page=<?= $number ?>"<?= $number === $page ? ' aria-current="page"' : '' ?>><?= $number ?></a></li><?php endfor; ?>
+                                                <?php if ($page < $totalPages): ?><li class="page-item"><a class="page-link" href="/admin?page=<?= $page + 1 ?>" rel="next">Suivant</a></li><?php endif; ?>
+                                            </ul>
+                                        </nav>
                                     <?php endif; ?>
                                 </td>
                             </tr>

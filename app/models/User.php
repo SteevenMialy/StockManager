@@ -46,9 +46,20 @@ final class User
         return $user ?: null;
     }
 
-    public function allForAdministration(): array
+    public function countForAdministration(): int
     {
-        $statement = $this->db->query('SELECT id, nom, email, role, actif, created_at FROM utilisateur ORDER BY nom COLLATE NOCASE, id');
+        return (int) $this->db->query('SELECT COUNT(*) FROM utilisateur')->fetchColumn();
+    }
+
+    public function forAdministration(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, nom, email, role, actif, created_at
+             FROM utilisateur ORDER BY nom COLLATE NOCASE, id LIMIT ? OFFSET ?'
+        );
+        $statement->bindValue(1, $limit, PDO::PARAM_INT);
+        $statement->bindValue(2, $offset, PDO::PARAM_INT);
+        $statement->execute();
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
