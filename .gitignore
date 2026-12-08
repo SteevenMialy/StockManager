@@ -1,9 +1,16 @@
-# StockManager
-app/config/config.php
-vendor/
-app/cache/
-app/log/
-*.log
+/database/*.sqlite
+/database/*.sqlite-journal
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+/app/config/config.php
+/vendor/
+*.sqlite
+composer.lock
+User.txt
+/app/cache/*
+/app/log/*
+!.gitkeep
+.log
 .DS_Store
 .idea/
 .vscode/

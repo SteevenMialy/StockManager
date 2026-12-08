@@ -1,0 +1,99 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS utilisateur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    mot_de_passe TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'utilisateur' CHECK (role IN ('utilisateur', 'gestionnaire', 'admin')),
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categorie (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS fournisseur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    contact TEXT,
+    telephone TEXT,
+    email TEXT,
+    adresse TEXT,
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS produit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    nom TEXT NOT NULL,
+    description TEXT,
+    id_categorie INTEGER NOT NULL,
+    prix_achat REAL NOT NULL DEFAULT 0 CHECK (prix_achat >= 0),
+    prix_vente REAL NOT NULL DEFAULT 0 CHECK (prix_vente >= 0),
+    seuil_alerte REAL NOT NULL DEFAULT 0 CHECK (seuil_alerte >= 0),
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_categorie) REFERENCES categorie(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS typemouvement (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE CHECK (code IN ('entree', 'sortie')),
+    libelle TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mouvement_stock (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_produit INTEGER NOT NULL,
+    id_type_mouvement INTEGER NOT NULL,
+    quantite REAL NOT NULL CHECK (quantite > 0),
+    prix_unitaire REAL CHECK (prix_unitaire IS NULL OR prix_unitaire >= 0),
+    id_fournisseur INTEGER,
+    motif TEXT NOT NULL,
+    date_mouvement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_utilisateur INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_produit) REFERENCES produit(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (id_type_mouvement) REFERENCES typemouvement(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (id_fournisseur) REFERENCES fournisseur(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_produit_categorie ON produit(id_categorie);
+CREATE INDEX IF NOT EXISTS idx_mouvement_produit_date ON mouvement_stock(id_produit, date_mouvement);
+CREATE INDEX IF NOT EXISTS idx_mouvement_type ON mouvement_stock(id_type_mouvement);
+CREATE INDEX IF NOT EXISTS idx_mouvement_fournisseur ON mouvement_stock(id_fournisseur);
+
+INSERT OR IGNORE INTO typemouvement (code, libelle) VALUES
+    ('entree', 'Entrée'),
+    ('sortie', 'Sortie');
+
+DROP VIEW IF EXISTS v_stock_actuel;
+CREATE VIEW v_stock_actuel AS
+SELECT
+    p.id AS id_produit,
+    p.reference,
+    p.nom,
+    p.id_categorie,
+    p.seuil_alerte,
+    COALESCE(SUM(
+        CASE
+            WHEN tm.code = 'entree' THEN ms.quantite
+            WHEN tm.code = 'sortie' THEN -ms.quantite
+            ELSE 0
+        END
+    ), 0) AS stock_actuel
+FROM produit p
+LEFT JOIN mouvement_stock ms ON ms.id_produit = p.id
+LEFT JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+GROUP BY p.id, p.reference, p.nom, p.id_categorie, p.seuil_alerte;

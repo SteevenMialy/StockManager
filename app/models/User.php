@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\models;
+
+use PDO;
+
+final class User
+{
+    public function __construct(private PDO $db)
+    {
+    }
+
+    public function findById(int $id): ?array
+    {
+        $statement = $this->db->prepare('SELECT id, nom, email, mot_de_passe, role, actif FROM utilisateur WHERE id = ?');
+        $statement->execute([$id]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+        return $user ?: null;
+    }
+
+    public function updateName(int $id, string $name): void
+    {
+        $statement = $this->db->prepare('UPDATE utilisateur SET nom = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $statement->execute([$name, $id]);
+    }
+
+    public function updatePassword(int $id, string $password): void
+    {
+        $statement = $this->db->prepare('UPDATE utilisateur SET mot_de_passe = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $statement->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
+}

@@ -72,8 +72,8 @@ return [
 		// 'user'     => 'your_username',  // Database user (e.g., 'root')
 		// 'password' => 'your_password',  // Database password (never commit real passwords)
 
-		// SQLite Example:
-		// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
+		// SQLite configuration used by StockManager.
+		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'database' . $ds . 'stockmanager.sqlite',
 	],
 
 	// Google OAuth Credentials

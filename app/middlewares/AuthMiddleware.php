@@ -1,24 +1,24 @@
 <?php
+
 declare(strict_types=1);
 
 namespace app\middlewares;
 
 use flight\Engine;
 
-class AuthMiddleware
+final class AuthMiddleware
 {
-	protected Engine $app;
+    public function __construct(private Engine $app)
+    {
+    }
 
-	public function __construct(Engine $app)
-	{
-		$this->app = $app;
-	}
+    public function before(array $params): bool
+    {
+        if (!isset($_SESSION['user']['id'])) {
+            $this->app->redirect('/login', 303);
+            return false;
+        }
 
-	public function before(array $params): void
-	{
-		$session = $this->app->session();
-		if (!$session->has('user')) {
-			$this->app->redirect('/login', 302, true);
-		}
-	}
+        return true;
+    }
 }
