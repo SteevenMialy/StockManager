@@ -12,9 +12,30 @@ final class Dashboard
     {
     }
 
-    public function indicators(string $period = 'month'): array
+    public function indicators(string $period = 'month', ?int $userId = null): array
     {
         $periodStart = $this->periodStart($period);
+        $userFilter = $userId === null ? '' : ' AND id_utilisateur = ?';
+        $today = $this->db->prepare(
+            "SELECT COUNT(*) FROM mouvement_stock
+             WHERE date(date_mouvement, 'localtime') = date('now', 'localtime'){$userFilter}"
+        );
+        $month = $this->db->prepare(
+            "SELECT COUNT(*) FROM mouvement_stock
+             WHERE strftime('%Y-%m', date_mouvement, 'localtime') = strftime('%Y-%m', 'now', 'localtime'){$userFilter}"
+        );
+        $periodCount = $this->db->prepare(
+            "SELECT COUNT(*) FROM mouvement_stock WHERE date(date_mouvement, 'localtime') >= {$periodStart}{$userFilter}"
+        );
+        if ($userId !== null) {
+            $today->execute([$userId]);
+            $month->execute([$userId]);
+            $periodCount->execute([$userId]);
+        } else {
+            $today->execute();
+            $month->execute();
+            $periodCount->execute();
+        }
         return [
             'stock_value' => (float) $this->db->query(
                 'SELECT COALESCE(SUM(v.stock_actuel * p.prix_vente), 0)
@@ -27,31 +48,30 @@ final class Dashboard
                  INNER JOIN produit p ON p.id = v.id_produit
                  WHERE p.actif = 1 AND v.stock_actuel <= v.seuil_alerte'
             )->fetchColumn(),
-            'today_movements' => (int) $this->db->query(
-                "SELECT COUNT(*) FROM mouvement_stock WHERE date(date_mouvement, 'localtime') = date('now', 'localtime')"
-            )->fetchColumn(),
-            'month_movements' => (int) $this->db->query(
-                "SELECT COUNT(*) FROM mouvement_stock
-                 WHERE strftime('%Y-%m', date_mouvement, 'localtime') = strftime('%Y-%m', 'now', 'localtime')"
-            )->fetchColumn(),
-            'period_movements' => (int) $this->db->query(
-                "SELECT COUNT(*) FROM mouvement_stock WHERE date(date_mouvement, 'localtime') >= {$periodStart}"
-            )->fetchColumn(),
+            'today_movements' => (int) $today->fetchColumn(),
+            'month_movements' => (int) $month->fetchColumn(),
+            'period_movements' => (int) $periodCount->fetchColumn(),
         ];
     }
 
-    public function chartData(string $period = 'month'): array
+    public function chartData(string $period = 'month', ?int $userId = null): array
     {
         $periodStart = $this->periodStart($period);
-        $statement = $this->db->query(
+        $userFilter = $userId === null ? '' : ' AND m.id_utilisateur = ?';
+        $statement = $this->db->prepare(
             "SELECT date(m.date_mouvement, 'localtime') AS jour,
                     SUM(CASE WHEN tm.code = 'entree' THEN m.quantite ELSE 0 END) AS entrees,
                     SUM(CASE WHEN tm.code = 'sortie' THEN m.quantite ELSE 0 END) AS sorties
              FROM mouvement_stock m
              INNER JOIN typemouvement tm ON tm.id = m.id_type_mouvement
-             WHERE date(m.date_mouvement, 'localtime') >= {$periodStart}
+             WHERE date(m.date_mouvement, 'localtime') >= {$periodStart}{$userFilter}
              GROUP BY jour ORDER BY jour"
         );
+        if ($userId !== null) {
+            $statement->execute([$userId]);
+        } else {
+            $statement->execute();
+        }
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 

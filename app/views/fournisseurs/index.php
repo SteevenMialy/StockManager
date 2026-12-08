@@ -9,10 +9,14 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 	$href = $sortUrl($col);
 	return '<th><a href="' . $href . '">' . htmlspecialchars($label) . $arrow . '</a></th>';
 };
+$canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
+$isAdmin = ($user['role'] ?? '') === 'admin';
 ?>
-<div class="text-right" style="margin-bottom:0.75rem;">
-	<a href="/fournisseurs/ajouter" class="btn">+ Nouveau fournisseur</a>
-</div>
+<?php if ($canManage): ?>
+	<div class="text-right" style="margin-bottom:0.75rem;">
+		<a href="/fournisseurs/ajouter" class="btn">+ Nouveau fournisseur</a>
+	</div>
+<?php endif; ?>
 <div class="form" style="max-width:760px;">
 	<form method="get" action="/fournisseurs" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
 		<input type="text" name="q" placeholder="Rechercher nom, contact, téléphone…" value="<?= htmlspecialchars($search) ?>" style="flex:1; padding:0.55rem; border:1px solid #d1d5db; border-radius:6px;">
@@ -43,11 +47,15 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 					<td><?= htmlspecialchars($r['telephone'] ?? '') ?></td>
 					<td class="text-right" style="white-space:nowrap;">
 						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>" class="btn ghost">Détail</a>
-						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/modifier" class="btn ghost">Modifier</a>
-						<form action="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
-							<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
-							<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>
-						</form>
+						<?php if ($canManage): ?>
+							<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/modifier" class="btn ghost">Modifier</a>
+						<?php endif; ?>
+						<?php if ($isAdmin): ?>
+							<form action="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
+								<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+								<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>
+							</form>
+						<?php endif; ?>
 					</td>
 				</tr>
 			<?php endforeach; ?>

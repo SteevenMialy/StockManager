@@ -20,10 +20,14 @@ final class DashboardController
     {
         $requestedPeriod = (string) ($this->app->request()->query->period ?? 'month');
         $period = in_array($requestedPeriod, ['day', 'week', 'month'], true) ? $requestedPeriod : 'month';
+        $user = $_SESSION['user'] ?? [];
+        $canViewAllMovements = in_array($user['role'] ?? '', ['gestionnaire', 'admin'], true);
+        $movementUserId = $canViewAllMovements ? null : (int) ($user['id'] ?? 0);
         $this->app->render('dashboard/index', [
-            'indicators' => $this->dashboard->indicators($period),
+            'indicators' => $this->dashboard->indicators($period, $movementUserId),
             'alerts' => $this->dashboard->alerts(),
-            'chart' => $this->dashboard->chartData($period),
+            'chart' => $this->dashboard->chartData($period, $movementUserId),
+            'can_view_stock_value' => $canViewAllMovements,
             'period' => $period,
             'updated_at' => date('d/m/Y H:i'),
         ]);

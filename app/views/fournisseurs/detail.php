@@ -1,4 +1,7 @@
 <?php $f = $fournisseur; ?>
+<?php $canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true); ?>
+<?php $isAdmin = ($user['role'] ?? '') === 'admin'; ?>
+<?php $canViewCosts = $canManage; ?>
 <div class="form" style="max-width:640px;">
 	<h2 style="margin-top:0;">Fournisseur — <?= htmlspecialchars($f['nom']) ?></h2>
 	<div class="stock-table-wrap stock-table-wrap--compact">
@@ -11,11 +14,15 @@
 	</table>
 	</div>
 	<div class="actions" style="gap:0.5rem;">
-		<a href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>/modifier" class="btn">Modifier</a>
-		<form action="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
-			<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
-			<button type="submit" class="btn danger">Supprimer</button>
-		</form>
+		<?php if ($canManage): ?>
+			<a href="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>/modifier" class="btn">Modifier</a>
+		<?php endif; ?>
+		<?php if ($isAdmin): ?>
+			<form action="/fournisseurs/<?= (int) $f['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
+				<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+				<button type="submit" class="btn danger">Supprimer</button>
+			</form>
+		<?php endif; ?>
 		<a href="/fournisseurs" class="btn ghost">Retour à la liste</a>
 	</div>
 </div>
@@ -29,7 +36,7 @@
 				<tr>
 					<th>Produit</th>
 					<th>Quantité</th>
-					<th>Prix unitaire</th>
+					<?php if ($canViewCosts): ?><th>Prix unitaire</th><?php endif; ?>
 					<th>Motif</th>
 					<th>Date</th>
 				</tr>
@@ -39,7 +46,7 @@
 					<tr>
 						<td><?= htmlspecialchars($m['reference']) ?> — <?= htmlspecialchars($m['produit']) ?></td>
 						<td><?= (int) $m['quantite'] ?></td>
-						<td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' €' : '—' ?></td>
+						<?php if ($canViewCosts): ?><td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' €' : '—' ?></td><?php endif; ?>
 						<td><?= htmlspecialchars($m['motif'] ?? '') ?></td>
 						<td><?= htmlspecialchars($m['date_mouvement']) ?></td>
 					</tr>

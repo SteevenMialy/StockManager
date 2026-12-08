@@ -72,16 +72,21 @@ class FournisseurController
 		}
 
 		// Historique des entrées liées (requête unique, pas de N+1) avec nom du produit
-		$hist = $db->prepare('
+		$currentUser = $_SESSION['user'] ?? [];
+		$historySql = '
 			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
 			       p.reference, p.nom AS produit
 			FROM mouvement_stock ms
 			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
 			JOIN produit p ON p.id = ms.id_produit
-			WHERE ms.id_fournisseur = ? AND tm.code = \'entree\'
-			ORDER BY ms.date_mouvement DESC
-		');
-		$hist->execute([$id]);
+			WHERE ms.id_fournisseur = ? AND tm.code = \'entree\'';
+		$historyParams = [$id];
+		if (!in_array($currentUser['role'] ?? '', ['gestionnaire', 'admin'], true)) {
+			$historySql .= ' AND ms.id_utilisateur = ?';
+			$historyParams[] = (int) ($currentUser['id'] ?? 0);
+		}
+		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC');
+		$hist->execute($historyParams);
 		$historique = $hist->fetchAll();
 
 		stock_render($this->app, 'fournisseurs/detail', [

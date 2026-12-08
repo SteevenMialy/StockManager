@@ -4,16 +4,18 @@ $alerts = $alerts ?? [];
 $chart = $chart ?? [];
 $period = $period ?? 'month';
 $updatedAt = $updated_at ?? '';
+$canViewStockValue = $can_view_stock_value ?? true;
+$indicatorColumn = $canViewStockValue ? 'col-lg-3' : 'col-lg-4';
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $pageTitle = 'Tableau de bord';
 $breadcrumb = 'Tableau de bord';
 require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
 <div class="row">
-    <div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> €</h3><p>Valeur du stock</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div>
-    <div class="col-lg-3 col-6"><div class="small-box text-bg-warning"><div class="inner"><h3><?= (int) ($indicators['alert_count'] ?? 0) ?></h3><p>Produits en alerte</p></div><i class="small-box-icon bi bi-exclamation-triangle"></i></div></div>
-    <div class="col-lg-3 col-6"><div class="small-box text-bg-success"><div class="inner"><h3><?= (int) ($indicators['today_movements'] ?? 0) ?></h3><p>Mouvements aujourd'hui</p></div><i class="small-box-icon bi bi-arrow-left-right"></i></div></div>
-    <div class="col-lg-3 col-6"><div class="small-box text-bg-info"><div class="inner"><h3><?= (int) ($indicators['month_movements'] ?? 0) ?></h3><p>Mouvements ce mois</p></div><i class="small-box-icon bi bi-calendar3"></i></div></div>
+    <?php if ($canViewStockValue): ?><div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> €</h3><p>Valeur du stock</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div><?php endif; ?>
+    <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-warning"><div class="inner"><h3><?= (int) ($indicators['alert_count'] ?? 0) ?></h3><p>Produits en alerte</p></div><i class="small-box-icon bi bi-exclamation-triangle"></i></div></div>
+    <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-success"><div class="inner"><h3><?= (int) ($indicators['today_movements'] ?? 0) ?></h3><p>Mouvements aujourd'hui</p></div><i class="small-box-icon bi bi-arrow-left-right"></i></div></div>
+    <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-info"><div class="inner"><h3><?= (int) ($indicators['month_movements'] ?? 0) ?></h3><p>Mouvements ce mois</p></div><i class="small-box-icon bi bi-calendar3"></i></div></div>
 </div>
 <div class="card card-outline card-primary mb-4"><div class="card-body"><form class="row align-items-end g-2" method="get" action="/"><div class="col-md-4"><label class="form-label" for="period">Période des mouvements</label><select class="form-select" id="period" name="period"><option value="day"<?= $period === 'day' ? ' selected' : '' ?>>Aujourd’hui</option><option value="week"<?= $period === 'week' ? ' selected' : '' ?>>7 derniers jours</option><option value="month"<?= $period === 'month' ? ' selected' : '' ?>>Mois en cours</option></select></div><div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-filter me-1"></i>Actualiser</button></div><div class="col-auto text-secondary small">Mouvements sur la période : <?= (int) ($indicators['period_movements'] ?? 0) ?></div></form></div></div>
 <div class="row">

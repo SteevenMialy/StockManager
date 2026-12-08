@@ -35,11 +35,11 @@ Le visiteur est une personne non connectée. Le sélecteur de la page de connexi
 ## Rôles
 
 - **Visiteur** : accès à la connexion uniquement.
-- **Utilisateur** : consultation du dashboard et de ses propres mouvements, profil personnel.
-- **Gestionnaire** : consultation du dashboard et de l'historique complet.
-- **Administrateur** : gestion des catégories et accès aux actions d'administration.
+- **Utilisateur** : consultation du stock, des produits et fournisseurs, enregistrement des sorties et consultation de ses propres mouvements.
+- **Gestionnaire** : droits utilisateur, gestion des produits et fournisseurs, enregistrement et consultation des entrées, et consultation de tous les mouvements.
+- **Administrateur** : tous les droits, dont la gestion des catégories et utilisateurs, ainsi que la suppression des produits et fournisseurs.
 
-Les droits sont toujours vérifiés côté serveur par les middlewares FlightPHP.
+Les modifications de produits et fournisseurs, ainsi que les entrées de stock, sont réservées aux gestionnaires et administrateurs. Les suppressions et la gestion des rôles sont réservées aux administrateurs. Les droits sont vérifiés côté serveur par les middlewares FlightPHP ; les menus et boutons sont adaptés au rôle.
 
 ## Fonctionnalités réalisées par Steeven
 
@@ -48,7 +48,7 @@ Les droits sont toujours vérifiés côté serveur par les middlewares FlightPHP
 - Middleware d'authentification et d'autorisation.
 - Navigation AdminLTE responsive.
 - CRUD des catégories avec recherche, pagination et validation serveur.
-- Dashboard avec valeur du stock, alertes, périodes et graphique entrées/sorties.
+- Dashboard avec alertes, périodes et graphique entrées/sorties ; les indicateurs de mouvements des utilisateurs sont limités à leurs opérations, et la valeur du stock est réservée aux gestionnaires et administrateurs.
 - Profil et changement de mot de passe avec vérification de l'ancien.
 - Historique des mouvements avec filtres, pagination et tri.
 - Page 404 et page 403.

@@ -20,6 +20,27 @@ final class User
         return $user ?: null;
     }
 
+    public function findSessionById(int $id): ?array
+    {
+        $statement = $this->db->prepare('SELECT id, nom, email, role, actif FROM utilisateur WHERE id = ?');
+        $statement->execute([$id]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+        return $user ?: null;
+    }
+
+    public function allForAdministration(): array
+    {
+        $statement = $this->db->query('SELECT id, nom, email, role, actif, created_at FROM utilisateur ORDER BY nom COLLATE NOCASE, id');
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function updateRole(int $id, string $role): bool
+    {
+        $statement = $this->db->prepare("UPDATE utilisateur SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND role != 'admin'");
+        $statement->execute([$role, $id]);
+        return $statement->rowCount() > 0;
+    }
+
     public function updateName(int $id, string $name): void
     {
         $statement = $this->db->prepare('UPDATE utilisateur SET nom = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');

@@ -12,10 +12,14 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 	return $base . '?page=' . $p . '&sort=' . urlencode($sort) . '&dir=' . $dir . '&q=' . urlencode($q) . '&categorie=' . (int) $categorie;
 };
+$canManage = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
+$isAdmin = ($user['role'] ?? '') === 'admin';
 ?>
-<div class="text-right" style="margin-bottom:0.75rem;">
-	<a href="/produits/ajouter" class="btn">+ Nouveau produit</a>
-</div>
+<?php if ($canManage): ?>
+	<div class="text-right" style="margin-bottom:0.75rem;">
+		<a href="/produits/ajouter" class="btn">+ Nouveau produit</a>
+	</div>
+<?php endif; ?>
 <div class="form" style="max-width:900px;">
 	<form method="get" action="/produits">
 		<input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
@@ -46,7 +50,7 @@ $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 				<?= $th('Référence', 'reference') ?>
 				<?= $th('Nom', 'nom') ?>
 				<?= $th('Catégorie', 'categorie') ?>
-				<?= $th('Prix achat', 'prix_achat') ?>
+				<?php if ($canManage): ?><?= $th('Prix achat', 'prix_achat') ?><?php endif; ?>
 				<?= $th('Prix vente', 'prix_vente') ?>
 				<?= $th('Stock', 'stock_actuel') ?>
 				<?= $th('Seuil alerte', 'seuil_alerte') ?>
@@ -63,14 +67,14 @@ $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 					<td><code><?= htmlspecialchars($r['reference']) ?></code></td>
 					<td><a href="/produits/<?= (int) $r['id_produit'] ?>"><?= htmlspecialchars($r['nom']) ?></a></td>
 					<td><?= htmlspecialchars($r['categorie'] ?? '-') ?></td>
-					<td><?= number_format((float) $r['prix_achat'], 2) ?> €</td>
+					<?php if ($canManage): ?><td><?= number_format((float) $r['prix_achat'], 2) ?> €</td><?php endif; ?>
 					<td><?= number_format((float) $r['prix_vente'], 2) ?> €</td>
 					<td><span class="<?= $badgeClass ?>"><?= htmlspecialchars($statut) ?> <?= $stock !== null ? '(' . (int) $stock . ')' : '' ?></span></td>
 					<td><?= (int) $r['seuil_alerte'] ?></td>
 					<td class="text-right" style="white-space:nowrap;">
 						<a href="/produits/<?= (int) $r['id_produit'] ?>" class="btn ghost">Détail</a>
-						<a href="/produits/<?= (int) $r['id_produit'] ?>/modifier" class="btn ghost">Modifier</a>
-						<?php if ($user && $user['role'] === 'admin'): ?>
+						<?php if ($canManage): ?><a href="/produits/<?= (int) $r['id_produit'] ?>/modifier" class="btn ghost">Modifier</a><?php endif; ?>
+						<?php if ($isAdmin): ?>
 							<form action="/produits/<?= (int) $r['id_produit'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce produit ? Irréversible s\'il a des mouvements.');">
 									<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 								<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>

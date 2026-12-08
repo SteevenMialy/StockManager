@@ -146,16 +146,21 @@ class ProduitController
 		}
 
 		// Historique des mouvements (requête unique)
-		$hist = $db->prepare('
+		$currentUser = $_SESSION['user'] ?? [];
+		$historySql = '
 			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
 			       tm.code AS type, tm.libelle, u.nom AS utilisateur
 			FROM mouvement_stock ms
 			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
 			JOIN utilisateur u ON u.id = ms.id_utilisateur
-			WHERE ms.id_produit = ?
-			ORDER BY ms.date_mouvement DESC
-			LIMIT 50');
-		$hist->execute([$id]);
+			WHERE ms.id_produit = ?';
+		$historyParams = [$id];
+		if (!in_array($currentUser['role'] ?? '', ['gestionnaire', 'admin'], true)) {
+			$historySql .= ' AND ms.id_utilisateur = ?';
+			$historyParams[] = (int) ($currentUser['id'] ?? 0);
+		}
+		$hist = $db->prepare($historySql . ' ORDER BY ms.date_mouvement DESC LIMIT 50');
+		$hist->execute($historyParams);
 		$historique = $hist->fetchAll();
 
 		stock_render($this->app, 'produits/detail', [
