@@ -46,12 +46,12 @@ final class Movement
 
     public function products(): array
     {
-        return $this->db->query('SELECT id, reference, nom FROM produit WHERE actif = 1 ORDER BY nom COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
+        return $this->db->query('SELECT id, reference, nom FROM produit WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function suppliers(): array
     {
-        return $this->db->query('SELECT id, nom FROM fournisseur WHERE actif = 1 ORDER BY nom COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
+        return $this->db->query('SELECT id, nom FROM fournisseur WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function users(): array

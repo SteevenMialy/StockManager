@@ -67,8 +67,8 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
 					<td><code><?= htmlspecialchars($r['reference']) ?></code></td>
 					<td><a href="/produits/<?= (int) $r['id_produit'] ?>"><?= htmlspecialchars($r['nom']) ?></a></td>
 					<td><?= htmlspecialchars($r['categorie'] ?? '-') ?></td>
-					<?php if ($canManage): ?><td><?= number_format((float) $r['prix_achat'], 2) ?> €</td><?php endif; ?>
-					<td><?= number_format((float) $r['prix_vente'], 2) ?> €</td>
+					<?php if ($canManage): ?><td><?= number_format((float) $r['prix_achat'], 2) ?> Ar</td><?php endif; ?>
+					<td><?= number_format((float) $r['prix_vente'], 2) ?> Ar</td>
 					<td><span class="<?= $badgeClass ?>"><?= htmlspecialchars($statut) ?> <?= $stock !== null ? '(' . (int) $stock . ')' : '' ?></span></td>
 					<td><?= (int) $r['seuil_alerte'] ?></td>
 					<td class="text-right" style="white-space:nowrap;">

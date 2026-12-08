@@ -69,8 +69,8 @@ class EntreeController
 
 	public function form()
 	{
-		$produits = $this->db()->query('SELECT id AS id_produit, reference, nom FROM produit WHERE actif = 1 ORDER BY nom')->fetchAll();
-		$fournisseurs = $this->db()->query('SELECT id AS id_fournisseur, nom FROM fournisseur WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$produits = $this->db()->query('SELECT id AS id_produit, reference, nom FROM produit WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom')->fetchAll();
+		$fournisseurs = $this->db()->query('SELECT id AS id_fournisseur, nom FROM fournisseur WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom')->fetchAll();
 		$values = ['id_produit' => '', 'quantite' => '', 'prix_unitaire' => '', 'id_fournisseur' => '',
 			'motif' => '', 'date_mouvement' => date('Y-m-d\TH:i')];
 		$errors = [];
@@ -109,7 +109,7 @@ class EntreeController
 			}
 			$productId = ctype_digit($values['id_produit']) ? (int) $values['id_produit'] : 0;
 			$supplierId = $values['id_fournisseur'] === '' ? null : (ctype_digit($values['id_fournisseur']) ? (int) $values['id_fournisseur'] : 0);
-			$productExists = $this->db()->prepare('SELECT COUNT(*) FROM produit WHERE id = ? AND actif = 1');
+			$productExists = $this->db()->prepare('SELECT COUNT(*) FROM produit WHERE id = ? AND actif = 1 AND deleted_at IS NULL');
 			$productExists->execute([$productId]);
 			if ($productId < 1 || (int) $productExists->fetchColumn() !== 1) {
 				$errors[] = 'Le produit sélectionné est invalide.';
@@ -117,7 +117,7 @@ class EntreeController
 			if ($supplierId === 0) {
 				$errors[] = 'Le fournisseur sélectionné est invalide.';
 			} elseif ($supplierId !== null) {
-				$supplierExists = $this->db()->prepare('SELECT COUNT(*) FROM fournisseur WHERE id = ? AND actif = 1');
+				$supplierExists = $this->db()->prepare('SELECT COUNT(*) FROM fournisseur WHERE id = ? AND actif = 1 AND deleted_at IS NULL');
 				$supplierExists->execute([$supplierId]);
 				if ((int) $supplierExists->fetchColumn() !== 1) {
 					$errors[] = 'Le fournisseur sélectionné est invalide.';

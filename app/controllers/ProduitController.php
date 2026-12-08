@@ -53,7 +53,7 @@ class ProduitController
 			FROM produit p
 			LEFT JOIN categorie c ON c.id = p.id_categorie
 			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id';
-		$sql .= ' WHERE p.actif = 1';
+		$sql .= ' WHERE p.actif = 1 AND p.deleted_at IS NULL';
 		$params = [];
 		$wheres = [];
 		if ($q !== '') {
@@ -85,7 +85,7 @@ class ProduitController
 		$rows = $stmt->fetchAll();
 
 		// total pour la pagination
-		$countSql = 'SELECT COUNT(*) AS n FROM produit p WHERE p.actif = 1';
+		$countSql = 'SELECT COUNT(*) AS n FROM produit p WHERE p.actif = 1 AND p.deleted_at IS NULL';
 		if ($wheres) {
 			$countSql .= ' AND ' . implode(' AND ', $wheres);
 			$countParams = $params;
@@ -98,7 +98,7 @@ class ProduitController
 		$pages = max(1, (int) ceil($total / $perPage));
 
 		// catégories pour le filtre
-		$cats = $db->query('SELECT id, nom FROM categorie WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$cats = $db->query('SELECT id, nom FROM categorie WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom')->fetchAll();
 		$cats = array_map(static function (array $category): array {
 			$category['id_categorie'] = $category['id'];
 			return $category;
@@ -140,7 +140,7 @@ class ProduitController
 									FROM produit p
 			LEFT JOIN categorie c ON c.id = p.id_categorie
 			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
-			WHERE p.id = ? AND p.actif = 1');
+			WHERE p.id = ? AND p.actif = 1 AND p.deleted_at IS NULL');
 		$stmt->execute([$id]);
 		$produit = $stmt->fetch();
 		if (!$produit) {
@@ -211,7 +211,7 @@ class ProduitController
 			'prix_achat' => '0.00', 'prix_vente' => '0.00', 'seuil_alerte' => '0'];
 
 		if ($id !== null) {
-			$stmt = $this->db()->prepare('SELECT *, id AS id_produit FROM produit WHERE id = ? AND actif = 1');
+			$stmt = $this->db()->prepare('SELECT *, id AS id_produit FROM produit WHERE id = ? AND actif = 1 AND deleted_at IS NULL');
 			$stmt->execute([$id]);
 			$produit = $stmt->fetch();
 			if (!$produit) {
@@ -229,7 +229,7 @@ class ProduitController
 			];
 		}
 
-		$cats = $this->db()->query('SELECT id, nom FROM categorie WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$cats = $this->db()->query('SELECT id, nom FROM categorie WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom')->fetchAll();
 		$cats = array_map(static function (array $category): array {
 			$category['id_categorie'] = $category['id'];
 			return $category;
@@ -276,7 +276,7 @@ class ProduitController
 				$errors[] = 'Un ou plusieurs champs dépassent la longueur autorisée.';
 			}
 			// unicité de la référence
-			$chk = $this->db()->prepare('SELECT COUNT(*) AS n FROM produit WHERE reference = ? AND actif = 1' . ($id !== null ? ' AND id <> ?' : ''));
+			$chk = $this->db()->prepare('SELECT COUNT(*) AS n FROM produit WHERE reference = ? AND actif = 1 AND deleted_at IS NULL' . ($id !== null ? ' AND id <> ?' : ''));
 			$chkParams = [$values['reference']];
 			if ($id !== null) {
 				$chkParams[] = $id;
@@ -339,8 +339,30 @@ class ProduitController
 			$this->flash('error', 'Ce produit ne peut pas être supprimé : il possède ' . $count . ' mouvement(s) de stock.');
 			$this->app->redirect('/produits/' . $id);
 		}
-		$db->prepare('UPDATE produit SET actif = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$id]);
+		$db->prepare('UPDATE produit SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL')->execute([$id]);
 		$this->flash('success', 'Produit supprimé.');
+		$this->app->redirect('/produits');
+	}
+
+	public function permanentDelete(string $id)
+	{
+		$id = (int) $id;
+		$this->requireAdmin();
+		$csrfToken = $_POST['csrf_token'] ?? null;
+		if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$this->flash('error', 'La demande de suppression définitive est invalide.');
+			$this->app->redirect('/produits/' . $id);
+			return;
+		}
+		$stmt = $this->db()->prepare('SELECT COUNT(*) FROM mouvement_stock WHERE id_produit = ?');
+		$stmt->execute([$id]);
+		if ((int) $stmt->fetchColumn() > 0) {
+			$this->flash('error', 'Suppression définitive impossible : ce produit possède des mouvements.');
+			$this->app->redirect('/produits/' . $id);
+			return;
+		}
+		$this->db()->prepare('DELETE FROM produit WHERE id = ? AND deleted_at IS NOT NULL')->execute([$id]);
+		$this->flash('success', 'Produit supprimé définitivement.');
 		$this->app->redirect('/produits');
 	}
 }

@@ -125,6 +125,29 @@ final class CategoryController
         $this->app->redirect('/categories');
     }
 
+    public function permanentDelete(string $id): void
+    {
+        $id = (int) $id;
+        $csrfToken = $this->app->request()->data->csrf_token ?? null;
+        if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+            $this->setFlash('error', 'La demande de suppression définitive est invalide.');
+            $this->app->redirect('/categories');
+            return;
+        }
+
+        $check = $this->app->db()->prepare('SELECT COUNT(*) FROM produit WHERE id_categorie = ?');
+        $check->execute([$id]);
+        if ((int) $check->fetchColumn() > 0) {
+            $this->setFlash('error', 'Suppression définitive impossible : cette catégorie est liée à un produit.');
+            $this->app->redirect('/categories');
+            return;
+        }
+
+        $this->categories->permanentDelete($id);
+        $this->setFlash('success', 'Catégorie supprimée définitivement.');
+        $this->app->redirect('/categories');
+    }
+
     private function renderForm(string $title, array $category, array $errors = []): void
     {
         $this->app->render('categories/form', [

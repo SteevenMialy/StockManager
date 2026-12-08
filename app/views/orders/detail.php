@@ -21,8 +21,8 @@ require __DIR__ . '/../partials/admin_shell_start.php';
 <div class="row g-4">
     <section class="col-lg-8">
         <div class="card"><div class="card-header"><h4 class="mb-0">Articles de la commande</h4></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Sous-total</th></tr></thead><tbody>
-            <?php foreach ($lines as $line): ?><tr><td><?= $escape((string) $line['reference_produit']) ?> — <?= $escape((string) $line['nom_produit']) ?></td><td><?= (int) $line['quantite'] ?></td><td><?= number_format((float) $line['prix_unitaire'], 2, ',', ' ') ?> €</td><td><?= number_format((float) $line['prix_unitaire'] * (int) $line['quantite'], 2, ',', ' ') ?> €</td></tr><?php endforeach; ?>
-        </tbody><tfoot><tr><th colspan="3" class="text-end">Total à payer à la livraison</th><th><?= number_format((float) $order['total'], 2, ',', ' ') ?> €</th></tr></tfoot></table></div></div>
+            <?php foreach ($lines as $line): ?><tr><td><?= $escape((string) $line['reference_produit']) ?> — <?= $escape((string) $line['nom_produit']) ?></td><td><?= (int) $line['quantite'] ?></td><td><?= number_format((float) $line['prix_unitaire'], 2, ',', ' ') ?> Ar</td><td><?= number_format((float) $line['prix_unitaire'] * (int) $line['quantite'], 2, ',', ' ') ?> Ar</td></tr><?php endforeach; ?>
+        </tbody><tfoot><tr><th colspan="3" class="text-end">Total à payer à la livraison</th><th><?= number_format((float) $order['total'], 2, ',', ' ') ?> Ar</th></tr></tfoot></table></div></div>
         <div class="card mt-4"><div class="card-header"><h4 class="mb-0">Historique du suivi</h4></div><ul class="list-group list-group-flush"><?php foreach ($history as $event): ?><li class="list-group-item d-flex justify-content-between gap-2"><span><?= $escape($statusLabels[$event['nouveau_statut']] ?? (string) $event['nouveau_statut']) ?> · <?= $escape((string) $event['acteur']) ?></span><small class="text-secondary"><?= $escape((string) $event['created_at']) ?></small></li><?php endforeach; ?></ul></div>
     </section>
     <aside class="col-lg-4">

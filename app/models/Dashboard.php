@@ -41,12 +41,12 @@ final class Dashboard
                 'SELECT COALESCE(SUM(v.stock_actuel * p.prix_vente), 0)
                  FROM v_stock_actuel v
                  INNER JOIN produit p ON p.id = v.id_produit
-                 WHERE p.actif = 1'
+                 WHERE p.actif = 1 AND p.deleted_at IS NULL'
             )->fetchColumn(),
             'alert_count' => (int) $this->db->query(
                 'SELECT COUNT(*) FROM v_stock_actuel v
                  INNER JOIN produit p ON p.id = v.id_produit
-                 WHERE p.actif = 1 AND v.stock_actuel <= v.seuil_alerte'
+                 WHERE p.actif = 1 AND p.deleted_at IS NULL AND v.stock_actuel <= v.seuil_alerte'
             )->fetchColumn(),
             'today_movements' => (int) $today->fetchColumn(),
             'month_movements' => (int) $month->fetchColumn(),
@@ -83,7 +83,7 @@ final class Dashboard
              FROM v_stock_actuel v
              INNER JOIN produit p ON p.id = v.id_produit
              INNER JOIN categorie c ON c.id = v.id_categorie
-             WHERE p.actif = 1 AND v.stock_actuel <= v.seuil_alerte
+             WHERE p.actif = 1 AND p.deleted_at IS NULL AND v.stock_actuel <= v.seuil_alerte
              ORDER BY v.stock_actuel ASC, v.nom COLLATE NOCASE
              LIMIT ?'
         );

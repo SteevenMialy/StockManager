@@ -62,9 +62,13 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/categories/@id:[0-9]+/modifier', [CategoryController::class, 'edit'])->addMiddleware(AdminMiddleware::class);
     $router->post('/categories/@id:[0-9]+', [CategoryController::class, 'save'])->addMiddleware(AdminMiddleware::class);
     $router->post('/categories/@id:[0-9]+/supprimer', [CategoryController::class, 'delete'])->addMiddleware(AdminMiddleware::class);
+    $router->post('/categories/@id:[0-9]+/supprimer-definitivement', [CategoryController::class, 'permanentDelete'])->addMiddleware(AdminMiddleware::class);
 
     $router->get('/admin', [AdminController::class, 'index'])->addMiddleware(AdminMiddleware::class);
     $router->post('/admin/users/@id:[0-9]+/role', [AdminController::class, 'updateRole'])->addMiddleware(AdminMiddleware::class);
+    $router->get('/admin/corbeille', [AdminController::class, 'trash'])->addMiddleware(AdminMiddleware::class);
+    $router->post('/admin/corbeille/@type/@id:[0-9]+/restaurer', [AdminController::class, 'restore'])->addMiddleware(AdminMiddleware::class);
+    $router->post('/admin/corbeille/@type/@id:[0-9]+/supprimer-definitivement', [AdminController::class, 'permanentDelete'])->addMiddleware(AdminMiddleware::class);
 
     $router->get('/boutique/commander', [StoreController::class, 'checkout']);
     $router->post('/boutique/commander', [StoreController::class, 'placeOrder']);
@@ -90,6 +94,7 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/fournisseurs/@id:[0-9]+/modifier', [$fournisseur, 'form'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/fournisseurs/@id:[0-9]+/modifier', [$fournisseur, 'form'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/fournisseurs/@id:[0-9]+/supprimer', [$fournisseur, 'delete'])->addMiddleware(AdminMiddleware::class);
+    $router->post('/fournisseurs/@id:[0-9]+/supprimer-definitivement', [$fournisseur, 'permanentDelete'])->addMiddleware(AdminMiddleware::class);
 
     $router->get('/produits', [$produit, 'index']);
     $router->get('/produits/ajouter', [$produit, 'form'])->addMiddleware(ManagerMiddleware::class);
@@ -98,6 +103,7 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/produits/@id:[0-9]+/modifier', [$produit, 'form'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/produits/@id:[0-9]+/modifier', [$produit, 'form'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/produits/@id:[0-9]+/supprimer', [$produit, 'delete'])->addMiddleware(AdminMiddleware::class);
+    $router->post('/produits/@id:[0-9]+/supprimer-definitivement', [$produit, 'permanentDelete'])->addMiddleware(AdminMiddleware::class);
 
     $router->get('/entrees', [$entree, 'index'])->addMiddleware(ManagerMiddleware::class);
     $router->get('/entrees/ajouter', [$entree, 'form'])->addMiddleware(ManagerMiddleware::class);

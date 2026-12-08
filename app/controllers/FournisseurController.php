@@ -34,10 +34,10 @@ class FournisseurController
 			$sort = 'nom';
 		}
 
-		$where = '';
+		$where = ' WHERE deleted_at IS NULL';
 		$params = [];
 		if ($search !== '') {
-			$where = ' WHERE nom LIKE ? OR contact LIKE ? OR telephone LIKE ?';
+			$where .= ' AND (nom LIKE ? OR contact LIKE ? OR telephone LIKE ?)';
 			$like = '%' . $search . '%';
 			$params = [$like, $like, $like];
 		}
@@ -85,7 +85,7 @@ class FournisseurController
 		$id = (int) $id;
 		$db = $this->db();
 		$page = max(1, (int) ($_GET['page'] ?? 1));
-		$stmt = $db->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, email, adresse, created_at AS date_creation FROM fournisseur WHERE id = ?');
+		$stmt = $db->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, email, adresse, created_at AS date_creation FROM fournisseur WHERE id = ? AND deleted_at IS NULL');
 		$stmt->execute([$id]);
 		$fournisseur = $stmt->fetch();
 		if (!$fournisseur) {
@@ -155,7 +155,7 @@ class FournisseurController
 		$values = ['nom' => '', 'contact' => '', 'telephone' => '', 'adresse' => ''];
 
 		if ($id !== null) {
-			$stmt = $this->db()->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation FROM fournisseur WHERE id = ?');
+			$stmt = $this->db()->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation FROM fournisseur WHERE id = ? AND deleted_at IS NULL');
 			$stmt->execute([$id]);
 			$fournisseur = $stmt->fetch();
 			if (!$fournisseur) {
@@ -242,9 +242,31 @@ class FournisseurController
 		if ($count > 0) {
 			$this->flash('error', 'Ce fournisseur ne peut pas être supprimé : il est lié à ' . $count . ' mouvement(s) de stock.');
 			$this->app->redirect('/fournisseurs/' . $id);
+			return;
 		}
-		$db->prepare('DELETE FROM fournisseur WHERE id = ?')->execute([$id]);
+		$db->prepare('UPDATE fournisseur SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL')->execute([$id]);
 		$this->flash('success', 'Fournisseur supprimé.');
+		$this->app->redirect('/fournisseurs');
+	}
+
+	public function permanentDelete(string $id)
+	{
+		$id = (int) $id;
+		$csrfToken = $_POST['csrf_token'] ?? null;
+		if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$this->flash('error', 'La demande de suppression définitive est invalide.');
+			$this->app->redirect('/fournisseurs/' . $id);
+			return;
+		}
+		$stmt = $this->db()->prepare('SELECT COUNT(*) FROM mouvement_stock WHERE id_fournisseur = ?');
+		$stmt->execute([$id]);
+		if ((int) $stmt->fetchColumn() > 0) {
+			$this->flash('error', 'Suppression définitive impossible : ce fournisseur possède des mouvements.');
+			$this->app->redirect('/fournisseurs/' . $id);
+			return;
+		}
+		$this->db()->prepare('DELETE FROM fournisseur WHERE id = ? AND deleted_at IS NOT NULL')->execute([$id]);
+		$this->flash('success', 'Fournisseur supprimé définitivement.');
 		$this->app->redirect('/fournisseurs');
 	}
 }

@@ -39,7 +39,7 @@ class StockController
 			FROM produit p
 			LEFT JOIN categorie c ON c.id = p.id_categorie
 			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
-			WHERE p.actif = 1';
+			WHERE p.actif = 1 AND p.deleted_at IS NULL';
 
 		$summary = $db->query(
 			'SELECT COUNT(*) AS tous,

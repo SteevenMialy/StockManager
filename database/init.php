@@ -20,4 +20,14 @@ if ($schema === false) {
 }
 
 $pdo->exec($schema);
+
+// Rend l'initialisation idempotente pour les bases créées avant l'ajout de
+// la suppression logique. SQLite ne supporte pas ADD COLUMN IF NOT EXISTS.
+foreach (['utilisateur', 'categorie', 'fournisseur', 'produit'] as $table) {
+    $columns = $pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('deleted_at', $columns, true)) {
+        $pdo->exec('ALTER TABLE ' . $table . ' ADD COLUMN deleted_at TEXT NULL');
+    }
+}
+
 fwrite(STDOUT, "Base SQLite initialisee : {$databasePath}" . PHP_EOL);

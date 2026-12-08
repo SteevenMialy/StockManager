@@ -36,11 +36,11 @@ $isEdit = $produit !== null;
 		</div>
 		<div class="row">
 			<div>
-				<label class="required">Prix d'achat (€)</label>
+				<label class="required">Prix d'achat (Ar)</label>
 				<input type="number" name="prix_achat" step="0.01" min="0" required value="<?= htmlspecialchars($v['prix_achat']) ?>">
 			</div>
 			<div>
-				<label class="required">Prix de vente (€)</label>
+				<label class="required">Prix de vente (Ar)</label>
 				<input type="number" name="prix_vente" step="0.01" min="0" required value="<?= htmlspecialchars($v['prix_vente']) ?>">
 			</div>
 		</div>

@@ -61,7 +61,7 @@
 					<tr>
 						<td><?= htmlspecialchars($m['reference']) ?> — <?= htmlspecialchars($m['produit']) ?></td>
 						<td><?= (int) $m['quantite'] ?></td>
-						<?php if ($canViewCosts): ?><td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' €' : '—' ?></td><?php endif; ?>
+						<?php if ($canViewCosts): ?><td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' Ar' : '—' ?></td><?php endif; ?>
 						<td><?= htmlspecialchars($m['motif'] ?? '') ?></td>
 						<td><?= htmlspecialchars($m['date_mouvement']) ?></td>
 					</tr>

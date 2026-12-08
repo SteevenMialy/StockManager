@@ -74,6 +74,7 @@ $cspNonce = \Flight::get('csp_nonce');
                         <?php endif; ?>
                         <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
                             <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p>Administration</p></a></li>
+                            <li class="nav-item"><a href="/admin/corbeille" class="nav-link<?= $isActive('/admin/corbeille') ?>"><i class="nav-icon bi bi-trash3"></i><p>Corbeille</p></a></li>
                         <?php endif; ?>
                     <?php endif; ?>
                     <li class="nav-item"><a href="/profil" class="nav-link<?= $isActive('/profil') ?>"><i class="nav-icon bi bi-person-circle"></i><p>Mon profil</p></a></li>

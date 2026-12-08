@@ -36,9 +36,9 @@ $csrfToken = $csrf_token ?? '';
         <aside class="col-lg-5"><div class="card"><div class="card-header"><h2 class="h5 mb-0">Récapitulatif</h2></div><div class="card-body">
             <?php foreach ($cartProducts as $item): ?>
                 <?php $quantity = (int) ($cart[(int) $item['id']] ?? 0); ?>
-                <div class="d-flex justify-content-between gap-2 mb-2"><span><?= $escape((string) $item['nom']) ?> × <?= $quantity ?></span><span><?= number_format((float) $item['prix_vente'] * $quantity, 2, ',', ' ') ?> €</span></div>
+                <div class="d-flex justify-content-between gap-2 mb-2"><span><?= $escape((string) $item['nom']) ?> × <?= $quantity ?></span><span><?= number_format((float) $item['prix_vente'] * $quantity, 2, ',', ' ') ?> Ar</span></div>
             <?php endforeach; ?>
-            <hr><div class="d-flex justify-content-between"><strong>Total</strong><strong><?= number_format((float) ($cart_total ?? 0), 2, ',', ' ') ?> €</strong></div>
+            <hr><div class="d-flex justify-content-between"><strong>Total</strong><strong><?= number_format((float) ($cart_total ?? 0), 2, ',', ' ') ?> Ar</strong></div>
         </div></div></aside>
     </div>
 </main>

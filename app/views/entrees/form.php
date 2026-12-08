@@ -29,7 +29,7 @@ $added = !empty($added);
 		</div>
 		<div class="row">
 			<div>
-				<label class="required">Prix unitaire (€)</label>
+				<label class="required">Prix unitaire (Ar)</label>
 				<input type="number" name="prix_unitaire" step="0.01" min="0" required value="<?= htmlspecialchars($v['prix_unitaire']) ?>">
 			</div>
 			<div>

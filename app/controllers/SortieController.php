@@ -36,7 +36,7 @@ class SortieController
 			SELECT p.id AS id_produit, p.reference, p.nom, v.stock_actuel
 			FROM produit p
 			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
-			WHERE p.actif = 1
+			WHERE p.actif = 1 AND p.deleted_at IS NULL
 			ORDER BY p.nom')->fetchAll();
 		$values = ['id_produit' => '', 'quantite' => '', 'motif' => 'vente'];
 		$errors = [];
@@ -75,7 +75,7 @@ class SortieController
 						SELECT v.stock_actuel
 						FROM v_stock_actuel v
 						JOIN produit p ON p.id = v.id_produit
-						WHERE v.id_produit = ? AND p.actif = 1');
+						WHERE v.id_produit = ? AND p.actif = 1 AND p.deleted_at IS NULL');
 					$stockStmt->execute([$productId]);
 					$row = $stockStmt->fetch();
 					if (!$row) {

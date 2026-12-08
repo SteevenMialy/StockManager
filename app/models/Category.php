@@ -14,7 +14,7 @@ final class Category
 
     public function count(string $search = ''): int
     {
-        $statement = $this->db->prepare('SELECT COUNT(*) FROM categorie WHERE nom LIKE ? COLLATE NOCASE');
+        $statement = $this->db->prepare('SELECT COUNT(*) FROM categorie WHERE deleted_at IS NULL AND nom LIKE ? COLLATE NOCASE');
         $statement->execute(['%' . $search . '%']);
         return (int) $statement->fetchColumn();
     }
@@ -23,9 +23,9 @@ final class Category
     {
         $statement = $this->db->prepare(
             'SELECT c.id, c.nom, c.actif, c.created_at,
-                    (SELECT COUNT(*) FROM produit p WHERE p.id_categorie = c.id AND p.actif = 1) AS produits_actifs
+                    (SELECT COUNT(*) FROM produit p WHERE p.id_categorie = c.id AND p.actif = 1 AND p.deleted_at IS NULL) AS produits_actifs
              FROM categorie c
-             WHERE c.nom LIKE ? COLLATE NOCASE
+             WHERE c.deleted_at IS NULL AND c.nom LIKE ? COLLATE NOCASE
              ORDER BY c.nom COLLATE NOCASE
              LIMIT ? OFFSET ?'
         );
@@ -38,7 +38,7 @@ final class Category
 
     public function findById(int $id): ?array
     {
-        $statement = $this->db->prepare('SELECT id, nom, actif FROM categorie WHERE id = ?');
+        $statement = $this->db->prepare('SELECT id, nom, actif, deleted_at FROM categorie WHERE id = ? AND deleted_at IS NULL');
         $statement->execute([$id]);
         $category = $statement->fetch(PDO::FETCH_ASSOC);
         return $category ?: null;
@@ -58,14 +58,20 @@ final class Category
 
     public function activeProductCount(int $id): int
     {
-        $statement = $this->db->prepare('SELECT COUNT(*) FROM produit WHERE id_categorie = ? AND actif = 1');
+        $statement = $this->db->prepare('SELECT COUNT(*) FROM produit WHERE id_categorie = ? AND deleted_at IS NULL AND actif = 1');
         $statement->execute([$id]);
         return (int) $statement->fetchColumn();
     }
 
     public function delete(int $id): void
     {
-        $statement = $this->db->prepare('DELETE FROM categorie WHERE id = ?');
+        $statement = $this->db->prepare('UPDATE categorie SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+        $statement->execute([$id]);
+    }
+
+    public function permanentDelete(int $id): void
+    {
+        $statement = $this->db->prepare('DELETE FROM categorie WHERE id = ? AND deleted_at IS NOT NULL');
         $statement->execute([$id]);
     }
 }

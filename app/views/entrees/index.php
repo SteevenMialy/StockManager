@@ -27,7 +27,7 @@ $total = (int) ($total ?? 0);
 					<td><code><?= htmlspecialchars($r['reference']) ?></code> — <?= htmlspecialchars($r['produit']) ?></td>
 					<td><?= htmlspecialchars($r['fournisseur'] ?? '-') ?></td>
 					<td>+ <?= (int) $r['quantite'] ?></td>
-					<td><?= $r['prix_unitaire'] !== null ? number_format((float) $r['prix_unitaire'], 2) . ' €' : '—' ?></td>
+					<td><?= $r['prix_unitaire'] !== null ? number_format((float) $r['prix_unitaire'], 2) . ' Ar' : '—' ?></td>
 					<td><?= htmlspecialchars($r['motif'] ?? '') ?></td>
 					<td><?= htmlspecialchars($r['date_mouvement']) ?></td>
 				</tr>

@@ -17,8 +17,8 @@ $historyTotal = (int) ($history_total ?? 0);
 		<tr><th>Nom</th><td><?= htmlspecialchars($p['nom']) ?></td></tr>
 		<tr><th>Catégorie</th><td><?= htmlspecialchars($p['categorie'] ?? '-') ?></td></tr>
 		<tr><th>Description</th><td><?= nl2br(htmlspecialchars($p['description'] ?? '')) ?></td></tr>
-		<?php if ($canManage): ?><tr><th>Prix achat</th><td><?= number_format((float) $p['prix_achat'], 2) ?> €</td></tr><?php endif; ?>
-		<tr><th>Prix vente</th><td><?= number_format((float) $p['prix_vente'], 2) ?> €</td></tr>
+		<?php if ($canManage): ?><tr><th>Prix achat</th><td><?= number_format((float) $p['prix_achat'], 2) ?> Ar</td></tr><?php endif; ?>
+		<tr><th>Prix vente</th><td><?= number_format((float) $p['prix_vente'], 2) ?> Ar</td></tr>
 		<tr><th>Stock actuel</th><td><span class="<?= $badgeClass ?>"><?= htmlspecialchars($statut) ?> — <?= $stock !== null ? (int) $stock : '?' ?> unité(s)</span></td></tr>
 		<tr><th>Seuil d'alerte</th><td><?= (int) $p['seuil_alerte'] ?></td></tr>
 		<tr><th>Créé le</th><td><?= htmlspecialchars($p['date_creation'] ?? '') ?></td></tr>
@@ -61,7 +61,7 @@ $historyTotal = (int) ($history_total ?? 0);
 					<tr>
 						<td><span class="<?= $typeClass ?>"><?= htmlspecialchars($m['libelle']) ?></span></td>
 						<td><?= $signe . (int) $m['quantite'] ?></td>
-						<?php if ($canManage): ?><td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' €' : '—' ?></td><?php endif; ?>
+						<?php if ($canManage): ?><td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' Ar' : '—' ?></td><?php endif; ?>
 						<td><?= htmlspecialchars($m['motif'] ?? '') ?></td>
 						<td><?= htmlspecialchars($m['date_mouvement']) ?></td>
 						<td><?= htmlspecialchars($m['utilisateur'] ?? '') ?></td>

@@ -65,7 +65,7 @@ $pageUrl = static fn(int $number): string => '/boutique?' . http_build_query(arr
                                     <p class="small text-secondary mb-2"><?= $escape((string) $product['reference']) ?><?= !empty($product['categorie']) ? ' · ' . $escape((string) $product['categorie']) : '' ?></p>
                                     <?php if (!empty($product['description'])): ?><p class="text-secondary"><?= $escape((string) $product['description']) ?></p><?php endif; ?>
                                     <div class="mt-auto d-flex justify-content-between align-items-center gap-2">
-                                        <strong class="fs-5"><?= number_format((float) $product['prix_vente'], 2, ',', ' ') ?> €</strong>
+                                        <strong class="fs-5"><?= number_format((float) $product['prix_vente'], 2, ',', ' ') ?> Ar</strong>
                                         <form method="post" action="/boutique/panier" class="d-flex gap-2">
                                             <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
                                             <input type="hidden" name="action" value="add">
@@ -103,12 +103,12 @@ $pageUrl = static fn(int $number): string => '/boutique?' . http_build_query(arr
                             <?php foreach ($cartProducts as $item): ?>
                                 <?php $quantity = (int) ($cart[(int) $item['id']] ?? 0); ?>
                                 <li class="list-group-item px-0 d-flex justify-content-between gap-2">
-                                    <div><span class="fw-semibold"><?= $escape((string) $item['nom']) ?></span><br><small class="text-secondary"><?= $quantity ?> × <?= number_format((float) $item['prix_vente'], 2, ',', ' ') ?> €</small></div>
+                                    <div><span class="fw-semibold"><?= $escape((string) $item['nom']) ?></span><br><small class="text-secondary"><?= $quantity ?> × <?= number_format((float) $item['prix_vente'], 2, ',', ' ') ?> Ar</small></div>
                                     <form method="post" action="/boutique/panier"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><input type="hidden" name="action" value="remove"><input type="hidden" name="product_id" value="<?= (int) $item['id'] ?>"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Retirer <?= $escape((string) $item['nom']) ?>"><i class="bi bi-trash"></i></button></form>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
-                        <div class="d-flex justify-content-between border-top pt-3 mb-3"><strong>Total</strong><strong><?= number_format((float) $cart_total, 2, ',', ' ') ?> €</strong></div>
+                        <div class="d-flex justify-content-between border-top pt-3 mb-3"><strong>Total</strong><strong><?= number_format((float) $cart_total, 2, ',', ' ') ?> Ar</strong></div>
                         <p class="small text-secondary">Paiement à la livraison. Aucun frais de livraison ajouté.</p>
                         <?php if ($user !== null && ($user['role'] ?? '') === 'visiteur'): ?>
                             <a class="btn btn-primary w-100" href="/boutique/commander">Passer la commande</a>

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     mot_de_passe TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'utilisateur' CHECK (role IN ('visiteur', 'utilisateur', 'gestionnaire', 'admin')),
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    deleted_at TEXT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS categorie (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL UNIQUE COLLATE NOCASE,
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    deleted_at TEXT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -27,6 +29,7 @@ CREATE TABLE IF NOT EXISTS fournisseur (
     email TEXT,
     adresse TEXT,
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    deleted_at TEXT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -41,6 +44,7 @@ CREATE TABLE IF NOT EXISTS produit (
     prix_vente REAL NOT NULL DEFAULT 0 CHECK (prix_vente >= 0),
     seuil_alerte REAL NOT NULL DEFAULT 0 CHECK (seuil_alerte >= 0),
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    deleted_at TEXT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_categorie) REFERENCES categorie(id) ON UPDATE CASCADE ON DELETE RESTRICT

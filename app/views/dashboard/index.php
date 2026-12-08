@@ -12,7 +12,7 @@ $breadcrumb = 'Tableau de bord';
 require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
 <div class="row">
-    <?php if ($canViewStockValue): ?><div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> €</h3><p>Valeur du stock</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div><?php endif; ?>
+    <?php if ($canViewStockValue): ?><div class="col-lg-3 col-6"><div class="small-box text-bg-primary"><div class="inner"><h3><?= number_format((float) ($indicators['stock_value'] ?? 0), 2, ',', ' ') ?> Ar</h3><p>Valeur du stock</p></div><i class="small-box-icon bi bi-box-seam"></i></div></div><?php endif; ?>
     <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-warning"><div class="inner"><h3><?= (int) ($indicators['alert_count'] ?? 0) ?></h3><p>Produits en alerte</p></div><i class="small-box-icon bi bi-exclamation-triangle"></i></div></div>
     <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-success"><div class="inner"><h3><?= (int) ($indicators['today_movements'] ?? 0) ?></h3><p>Mouvements aujourd'hui</p></div><i class="small-box-icon bi bi-arrow-left-right"></i></div></div>
     <div class="<?= $indicatorColumn ?> col-6"><div class="small-box text-bg-info"><div class="inner"><h3><?= (int) ($indicators['month_movements'] ?? 0) ?></h3><p>Mouvements ce mois</p></div><i class="small-box-icon bi bi-calendar3"></i></div></div>

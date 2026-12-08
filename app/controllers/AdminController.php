@@ -75,6 +75,70 @@ final class AdminController
         $this->app->redirect('/admin', 303);
     }
 
+    public function trash(): void
+    {
+        $db = $this->app->db();
+        $this->app->render('admin/trash', [
+            'categories' => $db->query('SELECT id, nom, deleted_at FROM categorie WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
+            'produits' => $db->query('SELECT id, reference, nom, deleted_at FROM produit WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
+            'fournisseurs' => $db->query('SELECT id, nom, deleted_at FROM fournisseur WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
+            'csrf_token' => Csrf::token(),
+            'flash' => $this->consumeFlash(),
+        ]);
+    }
+
+    public function restore(string $type, string $id): void
+    {
+        $tables = ['categorie' => 'categorie', 'produit' => 'produit', 'fournisseur' => 'fournisseur'];
+        if (!isset($tables[$type])) {
+            $this->app->notFound();
+            return;
+        }
+        $csrfToken = $this->app->request()->data->csrf_token ?? null;
+        if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+            $this->setFlash('error', 'La demande de restauration est invalide.');
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $statement = $this->app->db()->prepare('UPDATE ' . $tables[$type] . ' SET actif = 1, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NOT NULL');
+        $statement->execute([(int) $id]);
+        $this->setFlash('success', 'Élément restauré.');
+        $this->app->redirect('/admin/corbeille');
+    }
+
+    public function permanentDelete(string $type, string $id): void
+    {
+        $tables = ['categorie' => 'categorie', 'produit' => 'produit', 'fournisseur' => 'fournisseur'];
+        if (!isset($tables[$type])) {
+            $this->app->notFound();
+            return;
+        }
+        $csrfToken = $this->app->request()->data->csrf_token ?? null;
+        if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+            $this->setFlash('error', 'La demande de suppression définitive est invalide.');
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+
+        $relations = [
+            'categorie' => ['sql' => 'SELECT COUNT(*) FROM produit WHERE id_categorie = ?', 'label' => 'des produits'],
+            'produit' => ['sql' => 'SELECT COUNT(*) FROM mouvement_stock WHERE id_produit = ?', 'label' => 'des mouvements'],
+            'fournisseur' => ['sql' => 'SELECT COUNT(*) FROM mouvement_stock WHERE id_fournisseur = ?', 'label' => 'des mouvements'],
+        ];
+        $check = $this->app->db()->prepare($relations[$type]['sql']);
+        $check->execute([(int) $id]);
+        if ((int) $check->fetchColumn() > 0) {
+            $this->setFlash('error', 'Suppression définitive impossible : l’élément est lié à ' . $relations[$type]['label'] . '.');
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+
+        $statement = $this->app->db()->prepare('DELETE FROM ' . $tables[$type] . ' WHERE id = ? AND deleted_at IS NOT NULL');
+        $statement->execute([(int) $id]);
+        $this->setFlash('success', 'Élément supprimé définitivement.');
+        $this->app->redirect('/admin/corbeille');
+    }
+
     private function setFlash(string $type, string $message): void
     {
         $_SESSION['flash'] = ['type' => $type, 'message' => $message];
