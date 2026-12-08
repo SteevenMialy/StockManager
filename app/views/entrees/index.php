@@ -6,6 +6,7 @@
 <?php if (empty($rows)): ?>
 	<div class="empty">Aucune entrée de stock enregistrée.</div>
 <?php else: ?>
+	<div class="stock-table-wrap">
 	<table>
 		<thead>
 			<tr>
@@ -30,5 +31,6 @@
 			<?php endforeach; ?>
 		</tbody>
 	</table>
+	</div>
 	<p class="small">Dernières entrées affichées (50 max).</p>
 <?php endif; ?>

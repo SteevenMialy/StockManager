@@ -72,7 +72,7 @@ Ce document détaille la répartition des tâches entre **Steeven** et **Houssen
 
 ### Houssena : Fournisseurs & Produits
 
-* \[ \] **CRUD Fournisseurs (Besoins 4, 5, 6, 7 & 10)** :
+* [x] **CRUD Fournisseurs (Besoins 4, 5, 6, 7 & 10)** :
 
   * **Liste (`/fournisseurs`)** : Tableau triable avec recherche (nom, contact, téléphone) et message clair si la liste est vide.
 
@@ -82,7 +82,7 @@ Ce document détaille la répartition des tâches entre **Steeven** et **Houssen
 
   * **Suppression** : Confirmation + contrôle des mouvements liés (suppression logique ou blocage si utilisé).
 
-* \[ \] **CRUD Produits (Besoins 4, 5, 6, 7 & 10)** :
+* [x] **CRUD Produits (Besoins 4, 5, 6, 7 & 10)** :
 
   * **Liste (`/produits`)** : Tableau paginé avec tri par colonne, barre de recherche (référence/nom), filtre par catégorie et conservation des filtres au retour.
 
@@ -116,19 +116,19 @@ Ce document détaille la répartition des tâches entre **Steeven** et **Houssen
 
 ### Houssena : Flux de stock & État en temps réel
 
-* \[ \] **Entrées de stock `/entrees` (Besoins 6 & 10)** :
+* [x] **Entrées de stock `/entrees` (Besoins 6 & 10)** :
 
   * Formulaire d'enregistrement (`id_produit`, `quantite > 0`, `prix_unitaire`, `id_fournisseur`, `motif`, `date_mouvement` par défaut à maintenant, `id_utilisateur` depuis la session).
 
   * Liste des dernières entrées avec confirmation visuelle claire après chaque ajout.
 
-* \[ \] **Sorties de stock `/sorties` (Besoins 6 & 10)** :
+* [x] **Sorties de stock `/sorties` (Besoins 6 & 10)** :
 
   * Formulaire d'enregistrement (`id_produit`, `quantite > 0`, `motif` : vente/perte/casse).
 
   * **Règle critique** : Vérifier le stock disponible en base côté serveur (via `v_stock_actuel` dans une transaction) avant d'insérer la sortie pour interdire tout stock négatif, et renvoyer un message explicite (« Stock insuffisant : X disponibles ») en conservant la saisie.
 
-* \[ \] **État du stock `/stock` (Besoins 4 & 8)** :
+* [x] **État du stock `/stock` (Besoins 4 & 8)** :
 
   * Exploiter la vue SQL `v_stock_actuel` pour afficher le stock calculé en temps réel, filtrable par statut (« Tous », « En alerte », « Rupture ») et triable.
 

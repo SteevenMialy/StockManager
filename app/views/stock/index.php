@@ -18,11 +18,11 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 		<div class="l">Unités en stock (total)</div>
 	</div>
 	<div class="card">
-		<div class="v badge-alert" style="padding:0.15rem 0.6rem;"><?= (int) ($totaux['rupture'] ?? 0) ?></div>
+		<div class="v"><span class="badge alert"><?= (int) ($totaux['rupture'] ?? 0) ?></span></div>
 		<div class="l">En rupture de stock</div>
 	</div>
 	<div class="card">
-		<div class="v badge-watch" style="padding:0.15rem 0.6rem;"><?= (int) ($totaux['alerte'] ?? 0) ?></div>
+		<div class="v"><span class="badge watch"><?= (int) ($totaux['alerte'] ?? 0) ?></span></div>
 		<div class="l">Sous le seuil d'alerte</div>
 	</div>
 </div>
@@ -38,6 +38,7 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 <?php if (empty($rows)): ?>
 	<div class="empty">Aucun produit<?= $statut !== 'Tous' ? ' correspondant au statut « ' . htmlspecialchars($statut) . ' »' : '' ?>.</div>
 <?php else: ?>
+	<div class="stock-table-wrap">
 	<table>
 		<thead>
 			<tr>
@@ -67,4 +68,5 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 			<?php endforeach; ?>
 		</tbody>
 	</table>
+	</div>
 <?php endif; ?>

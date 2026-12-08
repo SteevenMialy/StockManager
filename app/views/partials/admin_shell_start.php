@@ -4,6 +4,8 @@ $breadcrumb = $breadcrumb ?? $pageTitle;
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $currentUser = $_SESSION['user'] ?? null;
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$breadcrumbs = is_array($breadcrumb) ? $breadcrumb : [['label' => (string) $breadcrumb]];
+$showHomeBreadcrumb = !is_array($breadcrumb);
 $isActive = static function (string $path) use ($currentPath): string {
     return $currentPath === $path || ($path !== '/' && strpos($currentPath, $path . '/') === 0) ? ' active' : '';
 };
@@ -52,6 +54,11 @@ $cspNonce = \Flight::get('csp_nonce');
             <nav class="mt-2" aria-label="Navigation principale">
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
                     <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p>Tableau de bord</p></a></li>
+                    <li class="nav-item"><a href="/fournisseurs" class="nav-link<?= $isActive('/fournisseurs') ?>"><i class="nav-icon bi bi-truck"></i><p>Fournisseurs</p></a></li>
+                    <li class="nav-item"><a href="/produits" class="nav-link<?= $isActive('/produits') ?>"><i class="nav-icon bi bi-box-seam"></i><p>Produits</p></a></li>
+                    <li class="nav-item"><a href="/entrees" class="nav-link<?= $isActive('/entrees') ?>"><i class="nav-icon bi bi-box-arrow-in-down"></i><p>Entrées de stock</p></a></li>
+                    <li class="nav-item"><a href="/sorties" class="nav-link<?= $isActive('/sorties') ?>"><i class="nav-icon bi bi-box-arrow-up"></i><p>Sorties de stock</p></a></li>
+                    <li class="nav-item"><a href="/stock" class="nav-link<?= $isActive('/stock') ?>"><i class="nav-icon bi bi-clipboard-data"></i><p>État du stock</p></a></li>
                     <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p>Catégories</p></a></li>
                     <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p>Mouvements</p></a></li>
                     <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
@@ -65,7 +72,7 @@ $cspNonce = \Flight::get('csp_nonce');
     <main class="app-main">
         <div class="app-content-header">
             <div class="container-fluid">
-                <div class="row"><div class="col-sm-6"><h3 class="mb-0"><?= $escape((string) $pageTitle) ?></h3></div><div class="col-sm-6"><ol class="breadcrumb float-sm-end"><li class="breadcrumb-item"><a href="/">Accueil</a></li><li class="breadcrumb-item active"><?= $escape((string) $breadcrumb) ?></li></ol></div></div>
+                <div class="row"><div class="col-sm-6"><h3 class="mb-0"><?= $escape((string) $pageTitle) ?></h3></div><div class="col-sm-6"><ol class="breadcrumb float-sm-end"><?php if ($showHomeBreadcrumb): ?><li class="breadcrumb-item"><a href="/">Accueil</a></li><?php endif; ?><?php foreach ($breadcrumbs as $item): ?><?php if (!empty($item['url'])): ?><li class="breadcrumb-item"><a href="<?= $escape((string) $item['url']) ?>"><?= $escape((string) ($item['label'] ?? '')) ?></a></li><?php else: ?><li class="breadcrumb-item active" aria-current="page"><?= $escape((string) ($item['label'] ?? '')) ?></li><?php endif; ?><?php endforeach; ?></ol></div></div>
             </div>
         </div>
         <div class="app-content"><div class="container-fluid">

@@ -41,8 +41,9 @@ final class CategoryController
         $this->renderForm('Nouvelle categorie', ['id' => null, 'nom' => '', 'actif' => 1]);
     }
 
-    public function edit(int $id): void
+    public function edit(string $id): void
     {
+        $id = (int) $id;
         $category = $this->categories->findById($id);
         if ($category === null) {
             $this->app->notFound();
@@ -51,8 +52,9 @@ final class CategoryController
         $this->renderForm('Modifier la categorie', $category);
     }
 
-    public function save(?int $id = null): void
+    public function save(?string $id = null): void
     {
+        $id = $id !== null ? (int) $id : null;
         $data = $this->app->request()->data;
         $csrfToken = $data->csrf_token ?? null;
         $name = trim((string) ($data->nom ?? ''));
@@ -98,8 +100,9 @@ final class CategoryController
         $this->app->redirect('/categories');
     }
 
-    public function delete(int $id): void
+    public function delete(string $id): void
     {
+        $id = (int) $id;
         $csrfToken = $this->app->request()->data->csrf_token ?? null;
         if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
             $this->setFlash('error', 'La demande de suppression est invalide.');

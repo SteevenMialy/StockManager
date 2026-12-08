@@ -2,12 +2,12 @@
 
 namespace app\controllers;
 
+use app\utils\Csrf;
 use flight\Engine;
-use flight\net\Router;
 
 class FournisseurController
 {
-	public function __construct(protected Engine $app, protected Router $router) {}
+	public function __construct(protected Engine $app) {}
 
 	private function db()
 	{
@@ -19,24 +19,18 @@ class FournisseurController
 		$this->app->session()->set('flash_' . $type, $msg);
 	}
 
-	private function userId(): int
-	{
-		$user = $this->app->session()->get('user');
-		return (int) ($user['id_utilisateur'] ?? 0);
-	}
-
 	public function index()
 	{
 		$db = $this->db();
 		$search = trim($_GET['q'] ?? '');
 		$sort = $_GET['sort'] ?? 'nom';
 		$dir = strtolower($_GET['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
-		$allowedSorts = ['nom', 'contact', 'telephone', 'date_creation'];
+		$allowedSorts = ['nom', 'contact', 'telephone', 'created_at'];
 		if (!in_array($sort, $allowedSorts, true)) {
 			$sort = 'nom';
 		}
 
-		$sql = 'SELECT id_fournisseur, nom, contact, telephone, adresse, date_creation
+		$sql = 'SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation
 			FROM fournisseur';
 		$params = [];
 		if ($search !== '') {
@@ -44,7 +38,8 @@ class FournisseurController
 			$like = '%' . $search . '%';
 			$params = [$like, $like, $like];
 		}
-		$sql .= ' ORDER BY ' . $sort . ' ' . $dir;
+		$orderColumn = $sort === 'created_at' ? 'created_at' : $sort;
+		$sql .= ' ORDER BY ' . $orderColumn . ' ' . $dir;
 		$stmt = $db->prepare($sql);
 		$stmt->execute($params);
 		$rows = $stmt->fetchAll();
@@ -56,6 +51,7 @@ class FournisseurController
 			'search' => $search,
 			'sort' => $sort,
 			'dir' => $dir,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['label' => 'Fournisseurs'],
@@ -63,24 +59,26 @@ class FournisseurController
 		]);
 	}
 
-	public function detail(int $id)
+	public function detail(string $id)
 	{
+		$id = (int) $id;
 		$db = $this->db();
-		$stmt = $db->prepare('SELECT * FROM fournisseur WHERE id_fournisseur = ?');
+		$stmt = $db->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, email, adresse, created_at AS date_creation FROM fournisseur WHERE id = ?');
 		$stmt->execute([$id]);
 		$fournisseur = $stmt->fetch();
 		if (!$fournisseur) {
-			$this->router->redirect('/fournisseurs?error=1', 302, true);
+			$this->app->notFound();
+			return;
 		}
 
 		// Historique des entrées liées (requête unique, pas de N+1) avec nom du produit
 		$hist = $db->prepare('
-			SELECT ms.id_mouvement, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
+			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
 			       p.reference, p.nom AS produit
 			FROM mouvement_stock ms
-			JOIN typemouvement tm ON tm.id_type_mouvement = ms.id_type_mouvement
-			JOIN produit p ON p.id_produit = ms.id_produit
-			WHERE ms.id_fournisseur = ? AND tm.type = \'entree\'
+			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			JOIN produit p ON p.id = ms.id_produit
+			WHERE ms.id_fournisseur = ? AND tm.code = \'entree\'
 			ORDER BY ms.date_mouvement DESC
 		');
 		$hist->execute([$id]);
@@ -91,6 +89,7 @@ class FournisseurController
 			'active' => '/fournisseurs',
 			'fournisseur' => $fournisseur,
 			'historique' => $historique,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['url' => '/fournisseurs', 'label' => 'Fournisseurs'],
@@ -99,18 +98,20 @@ class FournisseurController
 		]);
 	}
 
-	public function form(?int $id = null)
+	public function form(?string $id = null)
 	{
+		$id = $id !== null ? (int) $id : null;
 		$fournisseur = null;
 		$errors = [];
 		$values = ['nom' => '', 'contact' => '', 'telephone' => '', 'adresse' => ''];
 
 		if ($id !== null) {
-			$stmt = $this->db()->prepare('SELECT * FROM fournisseur WHERE id_fournisseur = ?');
+			$stmt = $this->db()->prepare('SELECT id AS id_fournisseur, nom, contact, telephone, adresse, created_at AS date_creation FROM fournisseur WHERE id = ?');
 			$stmt->execute([$id]);
 			$fournisseur = $stmt->fetch();
 			if (!$fournisseur) {
-				$this->router->redirect('/fournisseurs', 302, true);
+				$this->app->notFound();
+				return;
 			}
 			$values = [
 				'nom' => $fournisseur['nom'],
@@ -121,31 +122,38 @@ class FournisseurController
 		}
 
 		if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+			$csrfToken = $_POST['csrf_token'] ?? null;
 			$values = [
 				'nom' => trim($_POST['nom'] ?? ''),
 				'contact' => trim($_POST['contact'] ?? ''),
 				'telephone' => trim($_POST['telephone'] ?? ''),
 				'adresse' => trim($_POST['adresse'] ?? ''),
 			];
+			if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+				$errors[] = 'Le formulaire a expiré. Rechargez la page et réessayez.';
+			}
 			if ($values['nom'] === '') {
 				$errors[] = 'Le nom du fournisseur est requis.';
 			}
-			if ($values['telephone'] !== '' && !preg_match('/^\+?[0-9\s\-\/\(\)]{6,20}$/', $values['telephone'])) {
+			if (!preg_match('/^\+?[0-9\s\-\/\(\)]{6,20}$/', $values['telephone'])) {
 				$errors[] = 'Le téléphone saisi est invalide.';
+			}
+			if (strlen($values['nom']) > 150 || strlen($values['contact']) > 150 || strlen($values['adresse']) > 500) {
+				$errors[] = 'Un ou plusieurs champs dépassent la longueur autorisée.';
 			}
 			if (empty($errors)) {
 				$db = $this->db();
 				if ($id !== null) {
-					$db->prepare('UPDATE fournisseur SET nom=?, contact=?, telephone=?, adresse=? WHERE id_fournisseur=?')
+					$db->prepare('UPDATE fournisseur SET nom=?, contact=?, telephone=?, adresse=?, updated_at=CURRENT_TIMESTAMP WHERE id=?')
 						->execute([$values['nom'], $values['contact'], $values['telephone'], $values['adresse'], $id]);
 					$this->flash('success', 'Fournisseur mis à jour.');
-					$this->router->redirect('/fournisseurs/' . $id, 302, true);
+					$this->app->redirect('/fournisseurs/' . $id);
 				} else {
 					$db->prepare('INSERT INTO fournisseur (nom, contact, telephone, adresse) VALUES (?, ?, ?, ?)')
 						->execute([$values['nom'], $values['contact'], $values['telephone'], $values['adresse']]);
 					$newId = (int) $db->lastInsertId();
 					$this->flash('success', 'Fournisseur créé.');
-					$this->router->redirect('/fournisseurs/' . $newId, 302, true);
+					$this->app->redirect('/fournisseurs/' . $newId);
 				}
 			}
 		}
@@ -156,6 +164,7 @@ class FournisseurController
 			'fournisseur' => $fournisseur,
 			'values' => $values,
 			'errors' => $errors,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['url' => '/fournisseurs', 'label' => 'Fournisseurs'],
@@ -164,10 +173,17 @@ class FournisseurController
 		]);
 	}
 
-	public function delete(int $id)
+	public function delete(string $id)
 	{
+		$id = (int) $id;
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-			$this->router->redirect('/fournisseurs/' . $id, 302, true);
+			$this->app->redirect('/fournisseurs/' . $id);
+		}
+		$csrfToken = $_POST['csrf_token'] ?? null;
+		if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$this->flash('error', 'La demande de suppression est invalide.');
+			$this->app->redirect('/fournisseurs/' . $id);
+			return;
 		}
 		$db = $this->db();
 		// Contrôle : bloquer si le fournisseur est lié à des mouvements de stock
@@ -176,10 +192,10 @@ class FournisseurController
 		$count = (int) $stmt->fetch()['n'];
 		if ($count > 0) {
 			$this->flash('error', 'Ce fournisseur ne peut pas être supprimé : il est lié à ' . $count . ' mouvement(s) de stock.');
-			$this->router->redirect('/fournisseurs/' . $id, 302, true);
+			$this->app->redirect('/fournisseurs/' . $id);
 		}
-		$db->prepare('DELETE FROM fournisseur WHERE id_fournisseur = ?')->execute([$id]);
+		$db->prepare('DELETE FROM fournisseur WHERE id = ?')->execute([$id]);
 		$this->flash('success', 'Fournisseur supprimé.');
-		$this->router->redirect('/fournisseurs', 302, true);
+		$this->app->redirect('/fournisseurs');
 	}
 }

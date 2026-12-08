@@ -2,12 +2,12 @@
 
 namespace app\controllers;
 
+use app\utils\Csrf;
 use flight\Engine;
-use flight\net\Router;
 
 class EntreeController
 {
-	public function __construct(protected Engine $app, protected Router $router) {}
+	public function __construct(protected Engine $app) {}
 
 	private function db()
 	{
@@ -22,20 +22,20 @@ class EntreeController
 	private function userId(): int
 	{
 		$user = $this->app->session()->get('user');
-		return (int) ($user['id_utilisateur'] ?? 0);
+		return (int) ($user['id'] ?? $user['id_utilisateur'] ?? 0);
 	}
 
 	public function index()
 	{
 		$db = $this->db();
 		$stmt = $db->prepare('
-			SELECT ms.id_mouvement, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
+			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
 			       p.reference, p.nom AS produit, f.nom AS fournisseur
 			FROM mouvement_stock ms
-			JOIN typemouvement tm ON tm.id_type_mouvement = ms.id_type_mouvement
-			JOIN produit p ON p.id_produit = ms.id_produit
-			LEFT JOIN fournisseur f ON f.id_fournisseur = ms.id_fournisseur
-			WHERE tm.type = \'entree\'
+			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			JOIN produit p ON p.id = ms.id_produit
+			LEFT JOIN fournisseur f ON f.id = ms.id_fournisseur
+			WHERE tm.code = \'entree\'
 			ORDER BY ms.date_mouvement DESC
 			LIMIT 50');
 		$stmt->execute();
@@ -54,13 +54,14 @@ class EntreeController
 
 	public function form()
 	{
-		$produits = $this->db()->query('SELECT id_produit, reference, nom FROM produit ORDER BY nom')->fetchAll();
-		$fournisseurs = $this->db()->query('SELECT id_fournisseur, nom FROM fournisseur ORDER BY nom')->fetchAll();
+		$produits = $this->db()->query('SELECT id AS id_produit, reference, nom FROM produit WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$fournisseurs = $this->db()->query('SELECT id AS id_fournisseur, nom FROM fournisseur WHERE actif = 1 ORDER BY nom')->fetchAll();
 		$values = ['id_produit' => '', 'quantite' => '', 'prix_unitaire' => '', 'id_fournisseur' => '',
-			'motif' => '', 'date_mouvement' => date('Y-m-d\H:i')];
+			'motif' => '', 'date_mouvement' => date('Y-m-d\TH:i')];
 		$errors = [];
 
 		if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+			$csrfToken = $_POST['csrf_token'] ?? null;
 			$values = [
 				'id_produit' => trim($_POST['id_produit'] ?? ''),
 				'quantite' => trim($_POST['quantite'] ?? ''),
@@ -69,36 +70,64 @@ class EntreeController
 				'motif' => trim($_POST['motif'] ?? ''),
 				'date_mouvement' => trim($_POST['date_mouvement'] ?? ''),
 			];
+			if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+				$errors[] = 'Le formulaire a expiré. Rechargez la page et réessayez.';
+			}
 			if ($values['id_produit'] === '') {
 				$errors[] = 'Le produit est requis.';
 			}
-			$q = $values['quantite'] === '' ? 0 : (int) $values['quantite'];
+			$q = ctype_digit($values['quantite']) ? (int) $values['quantite'] : 0;
 			if ($q <= 0) {
 				$errors[] = 'La quantité doit être supérieure à 0.';
 			}
-			if ($values['prix_unitaire'] === '') {
-				$errors[] = 'Le prix unitaire est requis.';
+			$price = is_numeric($values['prix_unitaire']) ? (float) $values['prix_unitaire'] : -1;
+			if (!is_numeric($values['prix_unitaire']) || $price < 0) {
+				$errors[] = 'Le prix unitaire doit être un nombre positif ou nul.';
 			}
 			if ($values['date_mouvement'] === '') {
-				$values['date_mouvement'] = date('Y-m-d H:i:s');
+				$values['date_mouvement'] = date('Y-m-d\TH:i');
+			} else {
+				$date = \DateTime::createFromFormat('!Y-m-d\TH:i', $values['date_mouvement']);
+				if (!$date || $date->format('Y-m-d\TH:i') !== $values['date_mouvement']) {
+					$errors[] = 'La date du mouvement est invalide.';
+				}
+			}
+			$productId = ctype_digit($values['id_produit']) ? (int) $values['id_produit'] : 0;
+			$supplierId = $values['id_fournisseur'] === '' ? null : (ctype_digit($values['id_fournisseur']) ? (int) $values['id_fournisseur'] : 0);
+			$productExists = $this->db()->prepare('SELECT COUNT(*) FROM produit WHERE id = ? AND actif = 1');
+			$productExists->execute([$productId]);
+			if ($productId < 1 || (int) $productExists->fetchColumn() !== 1) {
+				$errors[] = 'Le produit sélectionné est invalide.';
+			}
+			if ($supplierId === 0) {
+				$errors[] = 'Le fournisseur sélectionné est invalide.';
+			} elseif ($supplierId !== null) {
+				$supplierExists = $this->db()->prepare('SELECT COUNT(*) FROM fournisseur WHERE id = ? AND actif = 1');
+				$supplierExists->execute([$supplierId]);
+				if ((int) $supplierExists->fetchColumn() !== 1) {
+					$errors[] = 'Le fournisseur sélectionné est invalide.';
+				}
 			}
 			if (empty($errors)) {
 				$db = $this->db();
-				$typeStmt = $db->prepare('SELECT id_type_mouvement FROM typemouvement WHERE type = ? LIMIT 1');
+				$typeStmt = $db->prepare('SELECT id FROM typemouvement WHERE code = ? LIMIT 1');
 				$typeStmt->execute(['entree']);
-				$typeId = (int) $typeStmt->fetch()['id_type_mouvement'];
+				$typeId = (int) $typeStmt->fetchColumn();
 				$db->beginTransaction();
 				try {
 					$db->prepare('INSERT INTO mouvement_stock (id_produit, id_type_mouvement, quantite, prix_unitaire, id_fournisseur, motif, date_mouvement, id_utilisateur)
 						VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-						->execute([$values['id_produit'], $typeId, $q, $values['prix_unitaire'],
-							$values['id_fournisseur'] ?: null, $values['motif'], $values['date_mouvement'], $this->userId()]);
+						->execute([$productId, $typeId, $q, $price,
+							$supplierId, $values['motif'], date('Y-m-d H:i:s', strtotime($values['date_mouvement'])), $this->userId()]);
 					$db->commit();
 					$this->flash('success', 'Entrée de stock enregistrée (quantité : ' . $q . ').');
-					$this->router->redirect('/entrees?added=1', 302, true);
+					$this->app->redirect('/entrees?added=1');
 				} catch (\Throwable $e) {
-					$db->rollBack();
-					$errors[] = 'Erreur lors de l\'enregistrement : ' . $e->getMessage();
+					if ($db->inTransaction()) {
+						$db->rollBack();
+					}
+					error_log('Stock entry failed: ' . $e->getMessage());
+					$errors[] = 'Impossible d’enregistrer l’entrée de stock. Vérifiez les données et réessayez.';
 				}
 			}
 		}
@@ -110,6 +139,7 @@ class EntreeController
 			'fournisseurs' => $fournisseurs,
 			'values' => $values,
 			'errors' => $errors,
+			'csrf_token' => Csrf::token(),
 			'added' => isset($_GET['added']),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],

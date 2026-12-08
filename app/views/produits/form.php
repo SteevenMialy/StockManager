@@ -8,6 +8,7 @@ $isEdit = $produit !== null;
 		<div class="flash error"><?= htmlspecialchars(implode('<br>', $errors)) ?></div>
 	<?php endif; ?>
 	<form method="post" action="">
+		<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 		<div class="row">
 			<div>
 				<label class="required">Référence</label>
@@ -24,9 +25,9 @@ $isEdit = $produit !== null;
 		</div>
 		<div class="row">
 			<div>
-				<label>Catégorie</label>
-				<select name="id_categorie">
-					<option value="">Aucune</option>
+				<label class="required">Catégorie</label>
+				<select name="id_categorie" required>
+					<option value="">Choisir une catégorie</option>
 					<?php foreach ($cats as $cat): ?>
 						<option value="<?= (int) $cat['id_categorie'] ?>" <?= $v['id_categorie'] == $cat['id_categorie'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['nom']) ?></option>
 					<?php endforeach; ?>

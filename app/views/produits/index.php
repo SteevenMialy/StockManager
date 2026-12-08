@@ -39,6 +39,7 @@ $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 <?php if (empty($rows)): ?>
 	<div class="empty">Aucun produit trouvé<?= $q !== '' ? ' correspondant à votre recherche' : '' ?>.</div>
 <?php else: ?>
+	<div class="stock-table-wrap">
 	<table>
 		<thead>
 			<tr>
@@ -71,6 +72,7 @@ $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 						<a href="/produits/<?= (int) $r['id_produit'] ?>/modifier" class="btn ghost">Modifier</a>
 						<?php if ($user && $user['role'] === 'admin'): ?>
 							<form action="/produits/<?= (int) $r['id_produit'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce produit ? Irréversible s\'il a des mouvements.');">
+									<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 								<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>
 							</form>
 						<?php endif; ?>
@@ -79,6 +81,7 @@ $pageUrl = function (int $p) use ($base, $q, $categorie, $sort, $dir): string {
 			<?php endforeach; ?>
 		</tbody>
 	</table>
+	</div>
 	<?php if ($pages > 1): ?>
 		<div style="display:flex; gap:0.3rem; justify-content:center; margin-top:1rem; font-size:0.9rem;">
 			<?php for ($p = 1; $p <= $pages; $p++): ?>

@@ -7,6 +7,7 @@ $isAdmin = $user && $user['role'] === 'admin';
 ?>
 <div class="form" style="max-width:640px;">
 	<h2 style="margin-top:0;">Produit — <?= htmlspecialchars($p['reference']) ?></h2>
+	<div class="stock-table-wrap stock-table-wrap--compact">
 	<table style="width:auto; margin-bottom:1rem;">
 		<tr><th style="width:140px;">Référence</th><td><?= htmlspecialchars($p['reference']) ?></td></tr>
 		<tr><th>Nom</th><td><?= htmlspecialchars($p['nom']) ?></td></tr>
@@ -18,11 +19,13 @@ $isAdmin = $user && $user['role'] === 'admin';
 		<tr><th>Seuil d'alerte</th><td><?= (int) $p['seuil_alerte'] ?></td></tr>
 		<tr><th>Créé le</th><td><?= htmlspecialchars($p['date_creation'] ?? '') ?></td></tr>
 	</table>
+	</div>
 	<div class="actions" style="gap:0.5rem;">
 		<a href="/produits" class="btn ghost">Retour à la liste</a>
 		<?php if ($isAdmin): ?>
 			<a href="/produits/<?= (int) $p['id_produit'] ?>/modifier" class="btn">Modifier</a>
 			<form action="/produits/<?= (int) $p['id_produit'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce produit ? Interdit s\'il a des mouvements de stock.');">
+				<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 				<button type="submit" class="btn danger">Supprimer</button>
 			</form>
 		<?php endif; ?>
@@ -32,6 +35,7 @@ $isAdmin = $user && $user['role'] === 'admin';
 <?php if (!empty($historique)): ?>
 	<div style="max-width:900px;">
 		<h3>Historique des mouvements (50 derniers)</h3>
+		<div class="stock-table-wrap">
 		<table>
 			<thead>
 				<tr>
@@ -59,6 +63,7 @@ $isAdmin = $user && $user['role'] === 'admin';
 				<?php endforeach; ?>
 			</tbody>
 		</table>
+		</div>
 	</div>
 <?php else: ?>
 	<div class="empty">Aucun mouvement enregistré pour ce produit.</div>

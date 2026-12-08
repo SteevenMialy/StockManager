@@ -25,6 +25,7 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 <?php if (empty($rows)): ?>
 	<div class="empty">Aucun fournisseur trouvé<?= $search !== '' ? ' correspondant à votre recherche' : '' ?>.</div>
 <?php else: ?>
+	<div class="stock-table-wrap">
 	<table>
 		<thead>
 			<tr>
@@ -44,6 +45,7 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>" class="btn ghost">Détail</a>
 						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/modifier" class="btn ghost">Modifier</a>
 						<form action="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
+							<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
 							<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>
 						</form>
 					</td>
@@ -51,4 +53,5 @@ $th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string 
 			<?php endforeach; ?>
 		</tbody>
 	</table>
+	</div>
 <?php endif; ?>

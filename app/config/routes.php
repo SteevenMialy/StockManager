@@ -21,11 +21,11 @@ use flight\net\Router;
 /** @var Engine $app */
 
 $auth = new AuthController($app);
-$fournisseur = new FournisseurController($app, $router);
-$produit = new ProduitController($app, $router);
-$entree = new EntreeController($app, $router);
-$sortie = new SortieController($app, $router);
-$stock = new StockController($app, $router);
+$fournisseur = new FournisseurController($app);
+$produit = new ProduitController($app);
+$entree = new EntreeController($app);
+$sortie = new SortieController($app);
+$stock = new StockController($app);
 
 // Routes publiques.
 $router->get('/login', [$auth, 'showLogin']);

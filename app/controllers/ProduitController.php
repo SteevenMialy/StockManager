@@ -2,12 +2,12 @@
 
 namespace app\controllers;
 
+use app\utils\Csrf;
 use flight\Engine;
-use flight\net\Router;
 
 class ProduitController
 {
-	public function __construct(protected Engine $app, protected Router $router) {}
+	public function __construct(protected Engine $app) {}
 
 	private function db()
 	{
@@ -24,7 +24,7 @@ class ProduitController
 		$user = $this->app->session()->get('user');
 		if (empty($user) || $user['role'] !== 'admin') {
 			$this->flash('error', 'Action réservée à l\'administrateur.');
-			$this->router->redirect('/produits', 302, true);
+			$this->app->redirect('/produits');
 		}
 	}
 
@@ -35,7 +35,7 @@ class ProduitController
 		$categorie = (int) ($_GET['categorie'] ?? 0);
 		$sort = $_GET['sort'] ?? 'nom';
 		$dir = strtolower($_GET['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
-		$allowedSorts = ['reference', 'nom', 'prix_vente', 'stock_actuel', 'seuil_alerte', 'date_creation'];
+		$allowedSorts = ['reference', 'nom', 'prix_achat', 'prix_vente', 'stock_actuel', 'seuil_alerte', 'created_at'];
 		if (!in_array($sort, $allowedSorts, true)) {
 			$sort = 'nom';
 		}
@@ -43,11 +43,15 @@ class ProduitController
 		$perPage = 12;
 		$offset = ($page - 1) * $perPage;
 
-		$sql = 'SELECT p.id_produit, p.reference, p.nom, p.prix_achat, p.prix_vente, p.seuil_alerte,
-			c.nom AS categorie, v.stock_actuel, v.statut
+		$sql = 'SELECT p.id AS id_produit, p.reference, p.nom, p.prix_achat, p.prix_vente, p.seuil_alerte,
+			c.nom AS categorie, v.stock_actuel,
+			CASE WHEN v.stock_actuel <= 0 THEN \'Rupture\'
+			     WHEN v.stock_actuel <= p.seuil_alerte THEN \'En alerte\'
+			     ELSE \'Disponible\' END AS statut
 			FROM produit p
-			LEFT JOIN categorie c ON c.id_categorie = p.id_categorie
-			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id_produit';
+			LEFT JOIN categorie c ON c.id = p.id_categorie
+			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id';
+		$sql .= ' WHERE p.actif = 1';
 		$params = [];
 		$wheres = [];
 		if ($q !== '') {
@@ -61,17 +65,27 @@ class ProduitController
 			$params[] = $categorie;
 		}
 		if ($wheres) {
-			$sql .= ' WHERE ' . implode(' AND ', $wheres);
+			$sql .= ' AND ' . implode(' AND ', $wheres);
 		}
-		$sql .= ' ORDER BY ' . $sort . ' ' . $dir . ' LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset;
+		$orderColumns = [
+			'reference' => 'p.reference',
+			'nom' => 'p.nom',
+			'prix_achat' => 'p.prix_achat',
+			'prix_vente' => 'p.prix_vente',
+			'stock_actuel' => 'stock_actuel',
+			'seuil_alerte' => 'p.seuil_alerte',
+			'created_at' => 'p.created_at',
+		];
+		$orderColumn = $orderColumns[$sort];
+		$sql .= ' ORDER BY ' . $orderColumn . ' ' . $dir . ' LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset;
 		$stmt = $db->prepare($sql);
 		$stmt->execute($params);
 		$rows = $stmt->fetchAll();
 
 		// total pour la pagination
-		$countSql = 'SELECT COUNT(*) AS n FROM produit p';
+		$countSql = 'SELECT COUNT(*) AS n FROM produit p WHERE p.actif = 1';
 		if ($wheres) {
-			$countSql .= ' WHERE ' . implode(' AND ', $wheres);
+			$countSql .= ' AND ' . implode(' AND ', $wheres);
 			$countParams = $params;
 		} else {
 			$countParams = [];
@@ -82,7 +96,11 @@ class ProduitController
 		$pages = max(1, (int) ceil($total / $perPage));
 
 		// catégories pour le filtre
-		$cats = $db->query('SELECT id_categorie, nom FROM categorie ORDER BY nom')->fetchAll();
+		$cats = $db->query('SELECT id, nom FROM categorie WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$cats = array_map(static function (array $category): array {
+			$category['id_categorie'] = $category['id'];
+			return $category;
+		}, $cats);
 
 		stock_render($this->app, 'produits/index', [
 			'title' => 'Produits',
@@ -97,6 +115,7 @@ class ProduitController
 			'pages' => $pages,
 			'total' => $total,
 			'perPage' => $perPage,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['label' => 'Produits'],
@@ -104,30 +123,35 @@ class ProduitController
 		]);
 	}
 
-	public function detail(int $id)
+	public function detail(string $id)
 	{
+		$id = (int) $id;
 		$db = $this->db();
 		$stmt = $db->prepare('
-			SELECT p.id_produit, p.reference, p.nom, p.description, p.id_categorie, c.nom AS categorie,
-			       p.prix_achat, p.prix_vente, p.seuil_alerte, p.date_creation,
-			       v.stock_actuel, v.statut
-			FROM produit p
-			LEFT JOIN categorie c ON c.id_categorie = p.id_categorie
-			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id_produit
-			WHERE p.id_produit = ?');
+			SELECT p.id AS id_produit, p.reference, p.nom, p.description, p.id_categorie, c.nom AS categorie,
+			       p.prix_achat, p.prix_vente, p.seuil_alerte, p.created_at AS date_creation,
+			       v.stock_actuel,
+			       CASE WHEN v.stock_actuel <= 0 THEN \'Rupture\'
+			            WHEN v.stock_actuel <= p.seuil_alerte THEN \'En alerte\'
+			            ELSE \'Disponible\' END AS statut
+									FROM produit p
+			LEFT JOIN categorie c ON c.id = p.id_categorie
+			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
+			WHERE p.id = ? AND p.actif = 1');
 		$stmt->execute([$id]);
 		$produit = $stmt->fetch();
 		if (!$produit) {
-			$this->router->redirect('/produits', 302, true);
+			$this->app->notFound();
+			return;
 		}
 
 		// Historique des mouvements (requête unique)
 		$hist = $db->prepare('
-			SELECT ms.id_mouvement, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
-			       tm.type, tm.libelle, u.nom AS utilisateur
+			SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
+			       tm.code AS type, tm.libelle, u.nom AS utilisateur
 			FROM mouvement_stock ms
-			JOIN typemouvement tm ON tm.id_type_mouvement = ms.id_type_mouvement
-			JOIN utilisateur u ON u.id_utilisateur = ms.id_utilisateur
+			JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+			JOIN utilisateur u ON u.id = ms.id_utilisateur
 			WHERE ms.id_produit = ?
 			ORDER BY ms.date_mouvement DESC
 			LIMIT 50');
@@ -139,6 +163,7 @@ class ProduitController
 			'active' => '/produits',
 			'produit' => $produit,
 			'historique' => $historique,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['url' => '/produits', 'label' => 'Produits'],
@@ -147,34 +172,41 @@ class ProduitController
 		]);
 	}
 
-	public function form(?int $id = null)
+	public function form(?string $id = null)
 	{
+		$id = $id !== null ? (int) $id : null;
 		$produit = null;
 		$errors = [];
 		$values = ['reference' => '', 'nom' => '', 'description' => '', 'id_categorie' => '',
 			'prix_achat' => '0.00', 'prix_vente' => '0.00', 'seuil_alerte' => '0'];
 
 		if ($id !== null) {
-			$stmt = $this->db()->prepare('SELECT * FROM produit WHERE id_produit = ?');
+			$stmt = $this->db()->prepare('SELECT *, id AS id_produit FROM produit WHERE id = ? AND actif = 1');
 			$stmt->execute([$id]);
 			$produit = $stmt->fetch();
 			if (!$produit) {
-				$this->router->redirect('/produits', 302, true);
+				$this->app->notFound();
+				return;
 			}
 			$values = [
 				'reference' => $produit['reference'],
 				'nom' => $produit['nom'],
 				'description' => $produit['description'] ?? '',
 				'id_categorie' => $produit['id_categorie'] ?? '',
-				'prix_achat' => number_format((float) $produit['prix_achat'], 2),
-				'prix_vente' => number_format((float) $produit['prix_vente'], 2),
+				'prix_achat' => number_format((float) $produit['prix_achat'], 2, '.', ''),
+				'prix_vente' => number_format((float) $produit['prix_vente'], 2, '.', ''),
 				'seuil_alerte' => (int) $produit['seuil_alerte'],
 			];
 		}
 
-		$cats = $this->db()->query('SELECT id_categorie, nom FROM categorie ORDER BY nom')->fetchAll();
+		$cats = $this->db()->query('SELECT id, nom FROM categorie WHERE actif = 1 ORDER BY nom')->fetchAll();
+		$cats = array_map(static function (array $category): array {
+			$category['id_categorie'] = $category['id'];
+			return $category;
+		}, $cats);
 
 		if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+			$csrfToken = $_POST['csrf_token'] ?? null;
 			$values = [
 				'reference' => trim($_POST['reference'] ?? ''),
 				'nom' => trim($_POST['nom'] ?? ''),
@@ -184,26 +216,37 @@ class ProduitController
 				'prix_vente' => trim($_POST['prix_vente'] ?? ''),
 				'seuil_alerte' => trim($_POST['seuil_alerte'] ?? ''),
 			];
+			if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+				$errors[] = 'Le formulaire a expiré. Rechargez la page et réessayez.';
+			}
 			if ($values['reference'] === '') {
 				$errors[] = 'La référence est requise.';
 			}
 			if ($values['nom'] === '') {
 				$errors[] = 'Le nom du produit est requis.';
 			}
-			$prixAchat = $values['prix_achat'] === '' ? 0 : (float) $values['prix_achat'];
-			$prixVente = $values['prix_vente'] === '' ? 0 : (float) $values['prix_vente'];
-			$seuil = $values['seuil_alerte'] === '' ? 0 : (int) $values['seuil_alerte'];
-			if ($prixAchat < 0) {
+			$numericPattern = '/^\d+(?:\.\d{1,2})?$/';
+			$prixAchat = is_numeric($values['prix_achat']) ? (float) $values['prix_achat'] : -1;
+			$prixVente = is_numeric($values['prix_vente']) ? (float) $values['prix_vente'] : -1;
+			$seuil = ctype_digit($values['seuil_alerte']) ? (int) $values['seuil_alerte'] : -1;
+			if (!preg_match($numericPattern, $values['prix_achat']) || $prixAchat < 0) {
 				$errors[] = 'Le prix d\'achat doit être positif ou nul.';
 			}
-			if ($prixVente < 0) {
+			if (!preg_match($numericPattern, $values['prix_vente']) || $prixVente < 0) {
 				$errors[] = 'Le prix de vente doit être positif ou nul.';
 			}
-			if ($seuil < 0) {
+			if (!ctype_digit($values['seuil_alerte']) || $seuil < 0) {
 				$errors[] = 'Le seuil d\'alerte doit être positif ou nul.';
 			}
+			$categoryId = ctype_digit($values['id_categorie']) ? (int) $values['id_categorie'] : 0;
+			if ($categoryId < 1 || !in_array($categoryId, array_column($cats, 'id'), false)) {
+				$errors[] = 'Une catégorie valide est obligatoire.';
+			}
+			if (strlen($values['reference']) > 100 || strlen($values['nom']) > 200 || strlen($values['description']) > 2000) {
+				$errors[] = 'Un ou plusieurs champs dépassent la longueur autorisée.';
+			}
 			// unicité de la référence
-			$chk = $this->db()->prepare('SELECT COUNT(*) AS n FROM produit WHERE reference = ?' . ($id !== null ? ' AND id_produit <> ?' : ''));
+			$chk = $this->db()->prepare('SELECT COUNT(*) AS n FROM produit WHERE reference = ? AND actif = 1' . ($id !== null ? ' AND id <> ?' : ''));
 			$chkParams = [$values['reference']];
 			if ($id !== null) {
 				$chkParams[] = $id;
@@ -215,16 +258,16 @@ class ProduitController
 			if (empty($errors)) {
 				$db = $this->db();
 				if ($id !== null) {
-					$db->prepare('UPDATE produit SET reference=?, nom=?, description=?, id_categorie=?, prix_achat=?, prix_vente=?, seuil_alerte=? WHERE id_produit=?')
-						->execute([$values['reference'], $values['nom'], $values['description'], $values['id_categorie'] ?: null, $prixAchat, $prixVente, $seuil, $id]);
+					$db->prepare('UPDATE produit SET reference=?, nom=?, description=?, id_categorie=?, prix_achat=?, prix_vente=?, seuil_alerte=?, updated_at=CURRENT_TIMESTAMP WHERE id=?')
+						->execute([$values['reference'], $values['nom'], $values['description'], $categoryId, $prixAchat, $prixVente, $seuil, $id]);
 					$this->flash('success', 'Produit mis à jour.');
-					$this->router->redirect('/produits/' . $id, 302, true);
+					$this->app->redirect('/produits/' . $id);
 				} else {
 					$db->prepare('INSERT INTO produit (reference, nom, description, id_categorie, prix_achat, prix_vente, seuil_alerte) VALUES (?, ?, ?, ?, ?, ?, ?)')
-						->execute([$values['reference'], $values['nom'], $values['description'], $values['id_categorie'] ?: null, $prixAchat, $prixVente, $seuil]);
+						->execute([$values['reference'], $values['nom'], $values['description'], $categoryId, $prixAchat, $prixVente, $seuil]);
 					$newId = (int) $db->lastInsertId();
 					$this->flash('success', 'Produit créé.');
-					$this->router->redirect('/produits/' . $newId, 302, true);
+					$this->app->redirect('/produits/' . $newId);
 				}
 			}
 		}
@@ -236,6 +279,7 @@ class ProduitController
 			'values' => $values,
 			'errors' => $errors,
 			'cats' => $cats,
+			'csrf_token' => Csrf::token(),
 			'breadcrumb' => [
 				['url' => '/', 'label' => 'Tableau de bord'],
 				['url' => '/produits', 'label' => 'Produits'],
@@ -244,22 +288,29 @@ class ProduitController
 		]);
 	}
 
-	public function delete(int $id)
+	public function delete(string $id)
 	{
+		$id = (int) $id;
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-			$this->router->redirect('/produits/' . $id, 302, true);
+			$this->app->redirect('/produits/' . $id);
 		}
 		$this->requireAdmin();
 		$db = $this->db();
+		$csrfToken = $_POST['csrf_token'] ?? null;
+		if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$this->flash('error', 'La demande de suppression est invalide.');
+			$this->app->redirect('/produits/' . $id);
+			return;
+		}
 		$stmt = $db->prepare('SELECT COUNT(*) AS n FROM mouvement_stock WHERE id_produit = ?');
 		$stmt->execute([$id]);
 		$count = (int) $stmt->fetch()['n'];
 		if ($count > 0) {
 			$this->flash('error', 'Ce produit ne peut pas être supprimé : il possède ' . $count . ' mouvement(s) de stock.');
-			$this->router->redirect('/produits/' . $id, 302, true);
+			$this->app->redirect('/produits/' . $id);
 		}
-		$db->prepare('DELETE FROM produit WHERE id_produit = ?')->execute([$id]);
+		$db->prepare('UPDATE produit SET actif = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$id]);
 		$this->flash('success', 'Produit supprimé.');
-		$this->router->redirect('/produits', 302, true);
+		$this->app->redirect('/produits');
 	}
 }

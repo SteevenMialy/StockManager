@@ -53,6 +53,14 @@ Les droits sont toujours vérifiés côté serveur par les middlewares FlightPHP
 - Historique des mouvements avec filtres, pagination et tri.
 - Page 404 et page 403.
 
+## Gestion du stock
+
+- CRUD des fournisseurs avec recherche, tri, fiche détaillée et historique des entrées associées.
+- CRUD des produits avec recherche, filtre par catégorie, pagination, détails et alertes de seuil.
+- Enregistrement des entrées et sorties, avec contrôle du stock disponible avant une sortie.
+- Vue du stock courant avec filtres par statut et tri.
+- Les données de ces écrans utilisent le schéma SQLite de `database/schema.sql`.
+
 ## Structure utile
 
 ```text
@@ -73,7 +81,7 @@ public/
 
 ## Périmètre restant
 
-Les fournisseurs, produits, entrées, sorties et l'état du stock sont à intégrer avec la partie d'Houssena. L'inscription et la réinitialisation du mot de passe sont également à confirmer selon la répartition du binôme.
+L'inscription et la réinitialisation du mot de passe restent à confirmer selon la répartition du binôme. Les routes de gestion du stock sont disponibles après connexion et apparaissent dans le menu principal.
 
 ## Sécurité
 
