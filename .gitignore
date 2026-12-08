@@ -1,0 +1,9 @@
+# StockManager
+app/config/config.php
+vendor/
+app/cache/
+app/log/
+*.log
+.DS_Store
+.idea/
+.vscode/

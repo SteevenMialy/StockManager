@@ -52,6 +52,38 @@ $router = $app->router();
  */
 require('routes.php');
 
+// Helper de rendu : pop les messages flash (un seul coup), injecte user/flash/titre
+// et enveloppe le contenu dans le layout commun.
+if (!function_exists('stock_render')) {
+	function stock_render($app, string $template, array $data = []): void
+	{
+		$session = $app->session();
+		$flash = [];
+		foreach (['success', 'error', 'info'] as $type) {
+			$key = 'flash_' . $type;
+			$value = $session->get($key);
+			if ($value !== null) {
+				$flash[$type] = is_array($value) ? $value : [$value];
+				$session->delete($key);
+			}
+		}
+		$user = $session->has('user') ? $session->get('user') : null;
+		$data = array_merge([
+			'flash' => $flash,
+			'user' => $user,
+			'title' => $data['title'] ?? '',
+			'active' => $data['active'] ?? '',
+			'breadcrumb' => $data['breadcrumb'] ?? [],
+		], $data);
+
+		ob_start();
+		$app->render($template, $data);
+		$content = ob_get_clean();
+		$data['content'] = $content;
+		$app->render('layout', $data);
+	}
+}
+
 // At this point, your app should have all the instructions it needs and it'll
 // "start" processing everything. This is where the magic happens.
 $app->start();

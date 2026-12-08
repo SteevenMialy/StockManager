@@ -1,0 +1,54 @@
+<?php
+$sortUrl = function (string $col) use ($search, $sort, $dir): string {
+	$newDir = ($col === $sort && $dir === 'ASC') ? 'DESC' : 'ASC';
+	return '/fournisseurs?sort=' . urlencode($col) . '&dir=' . $newDir . '&q=' . urlencode($search);
+};
+$th = function (string $label, string $col) use ($sortUrl, $sort, $dir): string {
+	$isSorted = $col === $sort;
+	$arrow = $isSorted ? ($dir === 'ASC' ? ' ▲' : ' ▼') : '';
+	$href = $sortUrl($col);
+	return '<th><a href="' . $href . '">' . htmlspecialchars($label) . $arrow . '</a></th>';
+};
+?>
+<div class="text-right" style="margin-bottom:0.75rem;">
+	<a href="/fournisseurs/ajouter" class="btn">+ Nouveau fournisseur</a>
+</div>
+<div class="form" style="max-width:760px;">
+	<form method="get" action="/fournisseurs" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+		<input type="text" name="q" placeholder="Rechercher nom, contact, téléphone…" value="<?= htmlspecialchars($search) ?>" style="flex:1; padding:0.55rem; border:1px solid #d1d5db; border-radius:6px;">
+		<button type="submit" class="btn">Rechercher</button>
+		<?php if ($search !== ''): ?>
+			<a href="/fournisseurs" class="btn ghost">Effacer</a>
+		<?php endif; ?>
+	</form>
+</div>
+<?php if (empty($rows)): ?>
+	<div class="empty">Aucun fournisseur trouvé<?= $search !== '' ? ' correspondant à votre recherche' : '' ?>.</div>
+<?php else: ?>
+	<table>
+		<thead>
+			<tr>
+				<?= $th('Nom', 'nom') ?>
+				<?= $th('Contact', 'contact') ?>
+				<?= $th('Téléphone', 'telephone') ?>
+				<th style="width:220px;">Actions</th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ($rows as $r): ?>
+				<tr>
+					<td><a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>"><?= htmlspecialchars($r['nom']) ?></a></td>
+					<td><?= htmlspecialchars($r['contact'] ?? '') ?></td>
+					<td><?= htmlspecialchars($r['telephone'] ?? '') ?></td>
+					<td class="text-right" style="white-space:nowrap;">
+						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>" class="btn ghost">Détail</a>
+						<a href="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/modifier" class="btn ghost">Modifier</a>
+						<form action="/fournisseurs/<?= (int) $r['id_fournisseur'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce fournisseur ? Cette action est irréversible.');">
+							<button type="submit" class="btn danger" style="padding:0.35rem 0.6rem; font-size:0.85rem;">Supprimer</button>
+						</form>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+		</tbody>
+	</table>
+<?php endif; ?>

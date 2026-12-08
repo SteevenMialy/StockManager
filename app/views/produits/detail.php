@@ -1,0 +1,65 @@
+<?php
+$p = $produit;
+$stock = $p['stock_actuel'] ?? null;
+$statut = $p['statut'] ?? 'Tous';
+$badgeClass = $statut === 'Rupture' ? 'badge alert' : ($statut === 'En alerte' ? 'badge watch' : 'badge ok');
+$isAdmin = $user && $user['role'] === 'admin';
+?>
+<div class="form" style="max-width:640px;">
+	<h2 style="margin-top:0;">Produit — <?= htmlspecialchars($p['reference']) ?></h2>
+	<table style="width:auto; margin-bottom:1rem;">
+		<tr><th style="width:140px;">Référence</th><td><?= htmlspecialchars($p['reference']) ?></td></tr>
+		<tr><th>Nom</th><td><?= htmlspecialchars($p['nom']) ?></td></tr>
+		<tr><th>Catégorie</th><td><?= htmlspecialchars($p['categorie'] ?? '-') ?></td></tr>
+		<tr><th>Description</th><td><?= nl2br(htmlspecialchars($p['description'] ?? '')) ?></td></tr>
+		<tr><th>Prix achat</th><td><?= number_format((float) $p['prix_achat'], 2) ?> €</td></tr>
+		<tr><th>Prix vente</th><td><?= number_format((float) $p['prix_vente'], 2) ?> €</td></tr>
+		<tr><th>Stock actuel</th><td><span class="<?= $badgeClass ?>"><?= htmlspecialchars($statut) ?> — <?= $stock !== null ? (int) $stock : '?' ?> unité(s)</span></td></tr>
+		<tr><th>Seuil d'alerte</th><td><?= (int) $p['seuil_alerte'] ?></td></tr>
+		<tr><th>Créé le</th><td><?= htmlspecialchars($p['date_creation'] ?? '') ?></td></tr>
+	</table>
+	<div class="actions" style="gap:0.5rem;">
+		<a href="/produits" class="btn ghost">Retour à la liste</a>
+		<?php if ($isAdmin): ?>
+			<a href="/produits/<?= (int) $p['id_produit'] ?>/modifier" class="btn">Modifier</a>
+			<form action="/produits/<?= (int) $p['id_produit'] ?>/supprimer" method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce produit ? Interdit s\'il a des mouvements de stock.');">
+				<button type="submit" class="btn danger">Supprimer</button>
+			</form>
+		<?php endif; ?>
+	</div>
+</div>
+
+<?php if (!empty($historique)): ?>
+	<div style="max-width:900px;">
+		<h3>Historique des mouvements (50 derniers)</h3>
+		<table>
+			<thead>
+				<tr>
+					<th>Type</th>
+					<th>Quantité</th>
+					<th>Prix unitaire</th>
+					<th>Motif</th>
+					<th>Date</th>
+					<th>Utilisateur</th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ($historique as $m): 
+					$signe = $m['type'] === 'entree' ? '+' : '−';
+					$typeClass = $m['type'] === 'entree' ? 'badge ok' : 'badge alert';
+				?>
+					<tr>
+						<td><span class="<?= $typeClass ?>"><?= htmlspecialchars($m['libelle']) ?></span></td>
+						<td><?= $signe . (int) $m['quantite'] ?></td>
+						<td><?= $m['prix_unitaire'] !== null ? number_format((float) $m['prix_unitaire'], 2) . ' €' : '—' ?></td>
+						<td><?= htmlspecialchars($m['motif'] ?? '') ?></td>
+						<td><?= htmlspecialchars($m['date_mouvement']) ?></td>
+						<td><?= htmlspecialchars($m['utilisateur'] ?? '') ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	</div>
+<?php else: ?>
+	<div class="empty">Aucun mouvement enregistré pour ce produit.</div>
+<?php endif; ?>
