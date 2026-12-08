@@ -20,6 +20,24 @@ final class User
         return $user ?: null;
     }
 
+    public function createAccount(string $name, string $email, string $password): int
+    {
+        $statement = $this->db->prepare(
+            "INSERT INTO utilisateur (nom, email, mot_de_passe, role, actif)
+             VALUES (?, ?, ?, 'visiteur', 1)"
+        );
+        $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function findByEmail(string $email): ?array
+    {
+        $statement = $this->db->prepare('SELECT id FROM utilisateur WHERE email = ? COLLATE NOCASE LIMIT 1');
+        $statement->execute([$email]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+        return $user ?: null;
+    }
+
     public function findSessionById(int $id): ?array
     {
         $statement = $this->db->prepare('SELECT id, nom, email, role, actif FROM utilisateur WHERE id = ?');

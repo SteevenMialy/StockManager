@@ -3,6 +3,7 @@ $pageTitle = $pageTitle ?? 'StockManager';
 $breadcrumb = $breadcrumb ?? $pageTitle;
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $currentUser = $_SESSION['user'] ?? null;
+$isVisitor = ($currentUser['role'] ?? '') === 'visiteur';
 $canManageStock = in_array($currentUser['role'] ?? '', ['admin', 'gestionnaire'], true);
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $breadcrumbs = is_array($breadcrumb) ? $breadcrumb : [['label' => (string) $breadcrumb]];
@@ -54,18 +55,26 @@ $cspNonce = \Flight::get('csp_nonce');
         <div class="sidebar-wrapper">
             <nav class="mt-2" aria-label="Navigation principale">
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
-                    <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p>Tableau de bord</p></a></li>
-                    <li class="nav-item"><a href="/fournisseurs" class="nav-link<?= $isActive('/fournisseurs') ?>"><i class="nav-icon bi bi-truck"></i><p>Fournisseurs</p></a></li>
-                    <li class="nav-item"><a href="/produits" class="nav-link<?= $isActive('/produits') ?>"><i class="nav-icon bi bi-box-seam"></i><p>Produits</p></a></li>
-                    <?php if ($canManageStock): ?>
-                        <li class="nav-item"><a href="/entrees" class="nav-link<?= $isActive('/entrees') ?>"><i class="nav-icon bi bi-box-arrow-in-down"></i><p>Entrées de stock</p></a></li>
-                    <?php endif; ?>
-                    <li class="nav-item"><a href="/sorties" class="nav-link<?= $isActive('/sorties') ?>"><i class="nav-icon bi bi-box-arrow-up"></i><p>Sorties de stock</p></a></li>
-                    <li class="nav-item"><a href="/stock" class="nav-link<?= $isActive('/stock') ?>"><i class="nav-icon bi bi-clipboard-data"></i><p>État du stock</p></a></li>
-                    <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p>Catégories</p></a></li>
-                    <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p>Mouvements</p></a></li>
-                    <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
-                        <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p>Administration</p></a></li>
+                    <?php if ($isVisitor): ?>
+                        <li class="nav-item"><a href="/boutique" class="nav-link<?= $isActive('/boutique') ?>"><i class="nav-icon bi bi-shop"></i><p>Boutique</p></a></li>
+                        <li class="nav-item"><a href="/mes-commandes" class="nav-link<?= $isActive('/mes-commandes') ?>"><i class="nav-icon bi bi-receipt"></i><p>Mes commandes</p></a></li>
+                    <?php else: ?>
+                        <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p>Tableau de bord</p></a></li>
+                        <li class="nav-item"><a href="/fournisseurs" class="nav-link<?= $isActive('/fournisseurs') ?>"><i class="nav-icon bi bi-truck"></i><p>Fournisseurs</p></a></li>
+                        <li class="nav-item"><a href="/produits" class="nav-link<?= $isActive('/produits') ?>"><i class="nav-icon bi bi-box-seam"></i><p>Produits</p></a></li>
+                        <?php if ($canManageStock): ?>
+                            <li class="nav-item"><a href="/entrees" class="nav-link<?= $isActive('/entrees') ?>"><i class="nav-icon bi bi-box-arrow-in-down"></i><p>Entrées de stock</p></a></li>
+                        <?php endif; ?>
+                        <li class="nav-item"><a href="/sorties" class="nav-link<?= $isActive('/sorties') ?>"><i class="nav-icon bi bi-box-arrow-up"></i><p>Sorties de stock</p></a></li>
+                        <li class="nav-item"><a href="/stock" class="nav-link<?= $isActive('/stock') ?>"><i class="nav-icon bi bi-clipboard-data"></i><p>État du stock</p></a></li>
+                        <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p>Catégories</p></a></li>
+                        <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p>Mouvements</p></a></li>
+                        <?php if ($canManageStock): ?>
+                            <li class="nav-item"><a href="/commandes" class="nav-link<?= $isActive('/commandes') ?>"><i class="nav-icon bi bi-bag-check"></i><p>Commandes</p></a></li>
+                        <?php endif; ?>
+                        <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
+                            <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p>Administration</p></a></li>
+                        <?php endif; ?>
                     <?php endif; ?>
                     <li class="nav-item"><a href="/profil" class="nav-link<?= $isActive('/profil') ?>"><i class="nav-icon bi bi-person-circle"></i><p>Mon profil</p></a></li>
                 </ul>

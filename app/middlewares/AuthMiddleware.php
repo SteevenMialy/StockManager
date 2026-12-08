@@ -39,6 +39,17 @@ final class AuthMiddleware
             'role' => $user['role'],
         ];
 
+        if ($user['role'] === 'visiteur') {
+            $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+            $visitorPaths = ['/profil', '/logout', '/mes-commandes', '/boutique/commander'];
+            $isVisitorPath = in_array($path, $visitorPaths, true)
+                || strpos($path, '/mes-commandes/') === 0;
+            if (!$isVisitorPath) {
+                $this->app->redirect('/boutique', 303);
+                return false;
+            }
+        }
+
         return true;
     }
 }

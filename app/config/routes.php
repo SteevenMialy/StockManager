@@ -8,9 +8,11 @@ use app\controllers\DashboardController;
 use app\controllers\EntreeController;
 use app\controllers\FournisseurController;
 use app\controllers\MovementController;
+use app\controllers\OrderManagementController;
 use app\controllers\ProduitController;
 use app\controllers\ProfileController;
 use app\controllers\SortieController;
+use app\controllers\StoreController;
 use app\controllers\StockController;
 use app\middlewares\AdminMiddleware;
 use app\middlewares\AuthMiddleware;
@@ -32,6 +34,10 @@ $stock = new StockController($app);
 // Routes publiques.
 $router->get('/login', [$auth, 'showLogin']);
 $router->post('/login', [$auth, 'login']);
+$router->get('/inscription', [$auth, 'showRegistration']);
+$router->post('/inscription', [$auth, 'register']);
+$router->get('/boutique', [StoreController::class, 'index']);
+$router->post('/boutique/panier', [StoreController::class, 'updateCart']);
 $router->get('/hello-world/@name', function (string $name): void {
     echo '<h1>Hello world! Oh hey ' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '!</h1>';
 });
@@ -59,6 +65,16 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
 
     $router->get('/admin', [AdminController::class, 'index'])->addMiddleware(AdminMiddleware::class);
     $router->post('/admin/users/@id:[0-9]+/role', [AdminController::class, 'updateRole'])->addMiddleware(AdminMiddleware::class);
+
+    $router->get('/boutique/commander', [StoreController::class, 'checkout']);
+    $router->post('/boutique/commander', [StoreController::class, 'placeOrder']);
+    $router->get('/mes-commandes', [StoreController::class, 'myOrders']);
+    $router->get('/mes-commandes/@id:[0-9]+', [StoreController::class, 'showOrder']);
+    $router->post('/mes-commandes/@id:[0-9]+/annuler', [StoreController::class, 'cancelOrder']);
+
+    $router->get('/commandes', [OrderManagementController::class, 'index'])->addMiddleware(ManagerMiddleware::class);
+    $router->get('/commandes/@id:[0-9]+', [OrderManagementController::class, 'show'])->addMiddleware(ManagerMiddleware::class);
+    $router->post('/commandes/@id:[0-9]+/statut', [OrderManagementController::class, 'updateStatus'])->addMiddleware(ManagerMiddleware::class);
 
     $router->group('/api', function (Router $router): void {
         $router->get('/users', [ApiExampleController::class, 'getUsers']);

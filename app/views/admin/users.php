@@ -6,12 +6,13 @@ $roleLabels = [
     'admin' => 'Administrateur',
     'gestionnaire' => 'Gestionnaire',
     'utilisateur' => 'Utilisateur',
+    'visiteur' => 'Visiteur',
 ];
 require __DIR__ . '/../partials/admin_shell_start.php';
 ?>
 <div class="card">
     <div class="card-header">
-        <h4 class="mb-0"><i class="bi bi-people me-2"></i>Utilisateurs et gestionnaires</h4>
+        <h4 class="mb-0"><i class="bi bi-people me-2"></i>Comptes et rôles</h4>
     </div>
     <div class="card-body">
         <?php if ($flash !== null): ?>
@@ -19,7 +20,7 @@ require __DIR__ . '/../partials/admin_shell_start.php';
                 <?= $escape((string) ($flash['message'] ?? '')) ?>
             </div>
         <?php endif; ?>
-        <p class="text-secondary">Attribuez à chaque compte le rôle d’utilisateur ou de gestionnaire. Les comptes administrateurs ne peuvent pas être modifiés ici.</p>
+        <p class="text-secondary">Attribuez à chaque compte le rôle de visiteur, utilisateur ou gestionnaire. Les comptes administrateurs ne peuvent pas être modifiés ici.</p>
         <?php if ($users === []): ?>
             <div class="alert alert-info mb-0" role="status">Aucun utilisateur enregistré.</div>
         <?php else: ?>
@@ -50,6 +51,7 @@ require __DIR__ . '/../partials/admin_shell_start.php';
                                             <input type="hidden" name="csrf_token" value="<?= $escape((string) $csrf_token) ?>">
                                             <label class="visually-hidden" for="role-<?= (int) $account['id'] ?>">Rôle de <?= $escape((string) $account['nom']) ?></label>
                                             <select class="form-select form-select-sm w-auto" id="role-<?= (int) $account['id'] ?>" name="role">
+                                                <option value="visiteur" <?= $role === 'visiteur' ? 'selected' : '' ?>>Visiteur</option>
                                                 <option value="utilisateur" <?= $role === 'utilisateur' ? 'selected' : '' ?>>Utilisateur</option>
                                                 <option value="gestionnaire" <?= $role === 'gestionnaire' ? 'selected' : '' ?>>Gestionnaire</option>
                                             </select>

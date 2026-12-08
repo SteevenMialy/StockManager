@@ -38,7 +38,7 @@ final class AdminController
             return;
         }
 
-        if (!in_array($role, ['utilisateur', 'gestionnaire'], true)) {
+        if (!in_array($role, ['visiteur', 'utilisateur', 'gestionnaire'], true)) {
             $this->setFlash('error', 'Le rôle sélectionné n’est pas autorisé.');
             $this->app->redirect('/admin', 303);
             return;

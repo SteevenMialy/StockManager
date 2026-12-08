@@ -14,12 +14,20 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = 'Ne pas utiliser un compte de démonstration';
+    selector.prepend(defaultOption);
+    selector.selectedIndex = 0;
+
     const fillCredentials = function () {
         const option = selector.options[selector.selectedIndex];
+        if (!option.value) {
+            return;
+        }
         email.value = option.dataset.email || '';
         password.value = option.dataset.password || '';
     };
 
     selector.addEventListener('change', fillCredentials);
-    fillCredentials();
 });

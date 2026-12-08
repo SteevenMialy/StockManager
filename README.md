@@ -30,16 +30,25 @@ Tous les comptes utilisent temporairement le mot de passe `ChangeMe123!`.
 | Gestionnaire | `manager@stockmanager.local` |
 | Utilisateur | `user@stockmanager.local` |
 
-Le visiteur est une personne non connectée. Le sélecteur de la page de connexion permet de remplir automatiquement les comptes de démonstration.
+Le visiteur est le rôle attribué aux clients inscrits. La boutique reste consultable sans compte ; un compte visiteur est nécessaire pour commander. Le sélecteur de la page de connexion permet de remplir automatiquement les comptes employés de démonstration.
 
 ## Rôles
 
-- **Visiteur** : accès à la connexion uniquement.
+- **Visiteur (client)** : consultation de la boutique, passage de commandes et suivi/annulation de ses commandes.
+- **Inscription publique** : création d’un compte actif avec le rôle `visiteur` ; seul un administrateur peut attribuer un rôle employé ou gestionnaire.
 - **Utilisateur** : consultation du stock, des produits et fournisseurs, enregistrement des sorties et consultation de ses propres mouvements.
 - **Gestionnaire** : droits utilisateur, gestion des produits et fournisseurs, enregistrement et consultation des entrées, et consultation de tous les mouvements.
 - **Administrateur** : tous les droits, dont la gestion des catégories et utilisateurs, ainsi que la suppression des produits et fournisseurs.
 
 Les modifications de produits et fournisseurs, ainsi que les entrées de stock, sont réservées aux gestionnaires et administrateurs. Les suppressions et la gestion des rôles sont réservées aux administrateurs. Les droits sont vérifiés côté serveur par les middlewares FlightPHP ; les menus et boutons sont adaptés au rôle.
+
+## Boutique et commandes
+
+- Le catalogue public affiche uniquement les produits actifs avec du stock disponible.
+- Les clients inscrits peuvent commander avec paiement à la livraison ; le stock est réservé à la création de la commande et libéré en cas d’annulation autorisée.
+- Les commandes suivent les statuts nouvelle, confirmée, en préparation, expédiée, livrée ou annulée. Les clients peuvent annuler les commandes nouvelles ou confirmées.
+- Les gestionnaires et administrateurs consultent les commandes et en font évoluer le statut depuis l’écran « Commandes ».
+- Pour une base SQLite existante, appliquer une seule fois `php database/migrate_visitor_orders.php`. Le script préserve les utilisateurs existants et crée les tables de commande.
 
 ## Fonctionnalités réalisées par Steeven
 
@@ -75,13 +84,14 @@ database/
   init.php         Création de la base
   seed.php         Comptes et données de démonstration
   migrate_roles.php Migration des rôles
+  migrate_visitor_orders.php Migration des rôles et commandes client
 public/
   assets/          CSS et JavaScript locaux
 ```
 
 ## Périmètre restant
 
-L'inscription et la réinitialisation du mot de passe restent à confirmer selon la répartition du binôme. Les routes de gestion du stock sont disponibles après connexion et apparaissent dans le menu principal.
+La réinitialisation du mot de passe reste à confirmer selon la répartition du binôme. Les routes de gestion du stock sont disponibles après connexion et apparaissent selon le rôle.
 
 ## Sécurité
 
