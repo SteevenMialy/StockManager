@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\EmailVerification;
 use app\models\User;
+use app\models\UserPreference;
+use app\utils\AuditLogger;
 use app\utils\Csrf;
+use app\utils\VerificationMailer;
 use flight\Engine;
 use PDOException;
 
@@ -83,7 +87,7 @@ final class AuthController
         }
 
         try {
-            $this->users()->createAccount($name, $email, $password);
+            $userId = $this->users()->createAccount($name, $email, $password);
         } catch (PDOException $exception) {
             if (stripos($exception->getMessage(), 'unique') !== false) {
                 $this->renderRegistration($name, $email, ['Un compte existe déjà avec cette adresse e-mail.']);
@@ -92,9 +96,14 @@ final class AuthController
             throw $exception;
         }
 
+        // Lien de vérification de l'adresse, envoyé dès l'inscription.
+        $token = (new EmailVerification($this->app->db()))->createToken($userId, $email);
+        (new VerificationMailer($this->app->mailer()))->sendAccountVerification($name, $email, $token);
+
         $_SESSION['flash'] = [
             'type' => 'success',
-            'message' => 'Votre compte visiteur a été créé. Vous pouvez maintenant vous connecter.',
+            'message' => 'Votre compte visiteur a été créé. Un lien de vérification a été envoyé à ' . $email
+                . ' : confirmez votre adresse pour pouvoir passer commande. Vous pouvez déjà vous connecter.',
         ];
         $this->app->redirect('/login', 303);
     }
@@ -117,13 +126,15 @@ final class AuthController
         }
 
         $user = $this->app->db()->fetchRow(
-            'SELECT id, nom, email, mot_de_passe, role, actif FROM utilisateur WHERE email = ? COLLATE NOCASE LIMIT 1',
+            'SELECT id, nom, email, mot_de_passe, role, actif, email_verified_at FROM utilisateur WHERE email = ? COLLATE NOCASE LIMIT 1',
             [$email]
         );
 
         $validPassword = password_verify($password, $user['mot_de_passe'] ?? '');
         if (!$user || (int) $user['actif'] !== 1 || !$validPassword) {
             $this->recordFailedAttempt();
+            // L'adresse saisie est journalisée, jamais le mot de passe.
+            AuditLogger::log('login_failed', 'utilisateur', $user ? (int) $user['id'] : null, ['email' => $email], $user ? (int) $user['id'] : null);
             $this->renderError('Identifiants incorrects.', $email);
             return;
         }
@@ -136,7 +147,13 @@ final class AuthController
             'nom' => $user['nom'],
             'email' => $user['email'],
             'role' => $user['role'],
+            'email_verified' => $user['email_verified_at'] !== null,
         ];
+        // Préférences lues en base (et non dans un cookie) : elles suivent l'utilisateur sur tout navigateur.
+        $preferences = (new UserPreference($this->app->db()))->forUser((int) $user['id']);
+        $_SESSION['user']['langue'] = $preferences['langue'];
+        $_SESSION['user']['notifications'] = $preferences['notifications'];
+        AuditLogger::log('login_success', 'utilisateur', (int) $user['id']);
 
         $this->app->redirect($user['role'] === 'visiteur' ? '/boutique' : '/');
     }
@@ -152,6 +169,7 @@ final class AuthController
             return;
         }
 
+        AuditLogger::log('logout', 'utilisateur', isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : null);
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();

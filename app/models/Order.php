@@ -76,7 +76,8 @@ final class Order
         string $deliveryName,
         string $deliveryPhone,
         string $deliveryAddress,
-        array $cart
+        array $cart,
+        ?callable $beforeCommit = null
     ): int {
         if ($cart === []) {
             throw new DomainException('Votre panier est vide.');
@@ -157,6 +158,10 @@ final class Order
                 "INSERT INTO historique_commande (id_commande, id_utilisateur, ancien_statut, nouveau_statut)
                  VALUES (?, ?, NULL, 'nouvelle')"
             )->execute([$orderId, $visitorId]);
+            // Ex. : enregistrement de la clé d'idempotence dans la même transaction.
+            if ($beforeCommit !== null) {
+                $beforeCommit($orderId);
+            }
             $this->db->exec('COMMIT');
             return $orderId;
         } catch (\Throwable $exception) {
@@ -203,21 +208,77 @@ final class Order
         return $order ?: null;
     }
 
-    public function countForManagement(): int
+    /**
+     * Délai maximal (en jours) qu'une commande peut passer dans chaque statut
+     * avant d'être considérée en retard. Les statuts finaux (livree, annulee)
+     * ne sont jamais en retard.
+     */
+    /**
+     * Transitions de statut autorisées, contrôlées dans updateStatus().
+     * Le gestionnaire et l'administrateur suivent tout le tableau ; le client
+     * peut seulement annuler sa commande tant qu'elle est nouvelle ou confirmée.
+     */
+    public const TRANSITIONS = [
+        'nouvelle' => ['confirmee', 'annulee'],
+        'confirmee' => ['preparation', 'annulee'],
+        'preparation' => ['expediee', 'annulee'],
+        'expediee' => ['livree'],
+        'livree' => [],
+        'annulee' => [],
+    ];
+
+    public const LATE_AFTER_DAYS = [
+        'nouvelle' => 2,
+        'confirmee' => 2,
+        'preparation' => 3,
+        'expediee' => 5,
+    ];
+
+    /**
+     * Condition SQL "commande en retard" (alias de table : c). La date de
+     * référence est le dernier changement de statut (historique_commande),
+     * ou la date de création si l'historique est vide. Partagée par l'alerte
+     * du tableau de bord et le filtre /commandes?retard=1.
+     */
+    public static function lateCondition(): string
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM commande')->fetchColumn();
+        $cases = '';
+        foreach (self::LATE_AFTER_DAYS as $status => $days) {
+            $cases .= sprintf(" WHEN '%s' THEN datetime('now', '-%d days')", $status, (int) $days);
+        }
+        $statuses = "'" . implode("', '", array_keys(self::LATE_AFTER_DAYS)) . "'";
+
+        return "(c.statut IN ({$statuses})
+            AND COALESCE(
+                (SELECT MAX(h.created_at) FROM historique_commande h WHERE h.id_commande = c.id),
+                c.created_at
+            ) < CASE c.statut{$cases} END)";
     }
 
-    public function forManagement(int $limit, int $offset): array
+    public function countLate(): int
     {
+        return (int) $this->db->query('SELECT COUNT(*) FROM commande c WHERE ' . self::lateCondition())->fetchColumn();
+    }
+
+    public function countForManagement(bool $lateOnly = false): int
+    {
+        $where = $lateOnly ? ' WHERE ' . self::lateCondition() : '';
+        return (int) $this->db->query('SELECT COUNT(*) FROM commande c' . $where)->fetchColumn();
+    }
+
+    public function forManagement(int $limit, int $offset, bool $lateOnly = false): array
+    {
+        $late = self::lateCondition();
+        $where = $lateOnly ? ' WHERE ' . $late : '';
         $statement = $this->db->prepare(
-            'SELECT c.id, c.nom_livraison, c.statut, c.total, c.created_at, u.nom AS client, u.email
+            "SELECT c.id, c.nom_livraison, c.statut, c.total, c.created_at, u.nom AS client, u.email,
+                    CASE WHEN {$late} THEN 1 ELSE 0 END AS en_retard
              FROM commande c
-             INNER JOIN utilisateur u ON u.id = c.id_utilisateur
+             INNER JOIN utilisateur u ON u.id = c.id_utilisateur{$where}
              ORDER BY CASE c.statut
-                 WHEN \'nouvelle\' THEN 1 WHEN \'confirmee\' THEN 2 WHEN \'preparation\' THEN 3
-                 WHEN \'expediee\' THEN 4 WHEN \'livree\' THEN 5 ELSE 6 END, c.created_at ASC, c.id ASC
-             LIMIT ? OFFSET ?'
+                 WHEN 'nouvelle' THEN 1 WHEN 'confirmee' THEN 2 WHEN 'preparation' THEN 3
+                 WHEN 'expediee' THEN 4 WHEN 'livree' THEN 5 ELSE 6 END, c.created_at ASC, c.id ASC
+             LIMIT ? OFFSET ?"
         );
         $statement->bindValue(1, $limit, PDO::PARAM_INT);
         $statement->bindValue(2, $offset, PDO::PARAM_INT);
@@ -250,16 +311,17 @@ final class Order
     public function history(int $orderId): array
     {
         $statement = $this->db->prepare(
-            'SELECT h.ancien_statut, h.nouveau_statut, h.created_at, u.nom AS acteur
+            "SELECT h.ancien_statut, h.nouveau_statut, h.created_at,
+                    datetime(h.created_at, 'localtime') AS date_locale, u.nom AS acteur
              FROM historique_commande h
              INNER JOIN utilisateur u ON u.id = h.id_utilisateur
-             WHERE h.id_commande = ? ORDER BY h.id'
+             WHERE h.id_commande = ? ORDER BY h.created_at, h.id"
         );
         $statement->execute([$orderId]);
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function updateStatus(int $orderId, string $newStatus, int $actorId, string $actorRole): void
+    public function updateStatus(int $orderId, string $newStatus, int $actorId, string $actorRole, ?callable $beforeCommit = null): void
     {
         $allowedStatuses = ['confirmee', 'preparation', 'expediee', 'livree', 'annulee'];
         if (!in_array($newStatus, $allowedStatuses, true)) {
@@ -282,15 +344,7 @@ final class Order
                 throw new DomainException('Vous ne pouvez pas modifier cette commande.');
             }
 
-            $transitions = [
-                'nouvelle' => ['confirmee', 'annulee'],
-                'confirmee' => ['preparation', 'annulee'],
-                'preparation' => ['expediee', 'annulee'],
-                'expediee' => ['livree'],
-                'livree' => [],
-                'annulee' => [],
-            ];
-            if (!in_array($newStatus, $transitions[$oldStatus] ?? [], true)) {
+            if (!in_array($newStatus, self::TRANSITIONS[$oldStatus] ?? [], true)) {
                 throw new DomainException('Cette transition de statut n’est pas autorisée.');
             }
             if (!$isManager && ($oldStatus !== 'nouvelle' && $oldStatus !== 'confirmee' || $newStatus !== 'annulee')) {
@@ -308,6 +362,9 @@ final class Order
                 'INSERT INTO historique_commande (id_commande, id_utilisateur, ancien_statut, nouveau_statut)
                  VALUES (?, ?, ?, ?)'
             )->execute([$orderId, $actorId, $oldStatus, $newStatus]);
+            if ($beforeCommit !== null) {
+                $beforeCommit($orderId);
+            }
             $this->db->exec('COMMIT');
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {

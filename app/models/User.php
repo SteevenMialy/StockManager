@@ -14,7 +14,7 @@ final class User
 
     public function findById(int $id): ?array
     {
-        $statement = $this->db->prepare('SELECT id, nom, email, mot_de_passe, role, actif FROM utilisateur WHERE id = ?');
+        $statement = $this->db->prepare('SELECT id, nom, email, mot_de_passe, role, actif, email_verified_at, email_en_attente FROM utilisateur WHERE id = ?');
         $statement->execute([$id]);
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user ?: null;
@@ -38,9 +38,20 @@ final class User
         return $user ?: null;
     }
 
+    /** Vrai si l'adresse est déjà utilisée par un autre compte (adresse actuelle ou en attente). */
+    public function isEmailTaken(string $email, int $exceptId): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM utilisateur
+             WHERE (email = ? COLLATE NOCASE OR email_en_attente = ? COLLATE NOCASE) AND id != ? LIMIT 1'
+        );
+        $statement->execute([$email, $email, $exceptId]);
+        return $statement->fetchColumn() !== false;
+    }
+
     public function findSessionById(int $id): ?array
     {
-        $statement = $this->db->prepare('SELECT id, nom, email, role, actif FROM utilisateur WHERE id = ?');
+        $statement = $this->db->prepare('SELECT id, nom, email, role, actif, email_verified_at FROM utilisateur WHERE id = ?');
         $statement->execute([$id]);
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user ?: null;

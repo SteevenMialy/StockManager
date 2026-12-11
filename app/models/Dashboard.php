@@ -44,9 +44,8 @@ final class Dashboard
                  WHERE p.actif = 1 AND p.deleted_at IS NULL'
             )->fetchColumn(),
             'alert_count' => (int) $this->db->query(
-                'SELECT COUNT(*) FROM v_stock_actuel v
-                 INNER JOIN produit p ON p.id = v.id_produit
-                 WHERE p.actif = 1 AND p.deleted_at IS NULL AND v.stock_actuel <= v.seuil_alerte'
+                "SELECT COUNT(*) FROM (" . StockStatus::QUERY . ") AS stock
+                 WHERE statut IN ('" . StockStatus::LOW . "', '" . StockStatus::RUPTURE . "')"
             )->fetchColumn(),
             'today_movements' => (int) $today->fetchColumn(),
             'month_movements' => (int) $month->fetchColumn(),
@@ -75,21 +74,41 @@ final class Dashboard
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Produits en rupture ou sous leur seuil, les plus critiques en premier. */
     public function alerts(int $limit = 10): array
     {
         $statement = $this->db->prepare(
-            'SELECT v.id_produit, v.reference, v.nom, v.stock_actuel, v.seuil_alerte,
-                    c.nom AS categorie
-             FROM v_stock_actuel v
-             INNER JOIN produit p ON p.id = v.id_produit
-             INNER JOIN categorie c ON c.id = v.id_categorie
-             WHERE p.actif = 1 AND p.deleted_at IS NULL AND v.stock_actuel <= v.seuil_alerte
-             ORDER BY v.stock_actuel ASC, v.nom COLLATE NOCASE
-             LIMIT ?'
+            "SELECT id_produit, reference, nom_produit AS nom, categorie, stock_actuel, seuil_alerte, statut
+             FROM (" . StockStatus::QUERY . ") AS stock
+             WHERE statut IN (?, ?)
+             ORDER BY stock_actuel ASC, nom_produit COLLATE NOCASE
+             LIMIT ?"
         );
-        $statement->bindValue(1, $limit, PDO::PARAM_INT);
+        $statement->bindValue(1, StockStatus::RUPTURE, PDO::PARAM_STR);
+        $statement->bindValue(2, StockStatus::LOW, PDO::PARAM_STR);
+        $statement->bindValue(3, $limit, PDO::PARAM_INT);
         $statement->execute();
         return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Résumé des alertes, calculé en base avec les mêmes requêtes que les
+     * listes filtrées vers lesquelles chaque alerte renvoie.
+     * $withOrders : inclure les commandes en retard (gestionnaire et admin).
+     */
+    public function alertSummary(bool $withOrders): array
+    {
+        $counts = $this->db->query(
+            "SELECT COALESCE(SUM(CASE WHEN statut = '" . StockStatus::RUPTURE . "' THEN 1 ELSE 0 END), 0) AS rupture,
+                    COALESCE(SUM(CASE WHEN statut = '" . StockStatus::LOW . "' THEN 1 ELSE 0 END), 0) AS low
+             FROM (" . StockStatus::QUERY . ") AS stock"
+        )->fetch(PDO::FETCH_ASSOC);
+
+        return [
+            'rupture' => (int) $counts['rupture'],
+            'low_stock' => (int) $counts['low'],
+            'late_orders' => $withOrders ? (new Order($this->db))->countLate() : null,
+        ];
     }
 
     private function periodStart(string $period): string

@@ -7,6 +7,11 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     mot_de_passe TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'utilisateur' CHECK (role IN ('visiteur', 'utilisateur', 'gestionnaire', 'admin')),
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    -- NULL tant que l'adresse e-mail n'a pas été confirmée par le lien envoyé.
+    email_verified_at TEXT NULL,
+    -- Nouvelle adresse demandée depuis le profil : elle ne remplace "email"
+    -- qu'une fois confirmée, l'ancienne reste active jusque-là.
+    email_en_attente TEXT NULL COLLATE NOCASE,
     deleted_at TEXT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -136,7 +141,65 @@ CREATE TABLE IF NOT EXISTS reinitialisation_mdp (
     FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- Liens de vérification d'adresse e-mail (inscription ou changement d'adresse).
+-- "email" est l'adresse à confirmer : l'adresse actuelle du compte, ou
+-- l'adresse en attente lors d'un changement. Seul le hash du jeton est stocké.
+CREATE TABLE IF NOT EXISTS verification_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER NOT NULL,
+    email TEXT NOT NULL COLLATE NOCASE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Préférences de chaque utilisateur, enregistrées côté serveur pour être
+-- retrouvées depuis n'importe quel navigateur. Une ligne absente signifie
+-- "valeurs par défaut" (français, notifications activées).
+CREATE TABLE IF NOT EXISTS preference_utilisateur (
+    id_utilisateur INTEGER PRIMARY KEY,
+    langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+    notifications INTEGER NOT NULL DEFAULT 1 CHECK (notifications IN (0, 1)),
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Requêtes déjà traitées (idempotence). Chaque formulaire sensible envoie une
+-- clé unique : si la connexion coupe après l'enregistrement et que l'utilisateur
+-- réessaie, la clé est reconnue et l'action n'est pas refaite. La clé est
+-- insérée dans la même transaction que l'action elle-même.
+CREATE TABLE IF NOT EXISTS requete_traitee (
+    cle TEXT PRIMARY KEY,
+    id_utilisateur INTEGER NOT NULL,
+    route TEXT NOT NULL,
+    resultat TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Journal des actions sensibles (AuditLog). Aucune donnée secrète n'y est
+-- écrite : les clés sensibles (mot de passe, jeton, CSRF) sont retirées de
+-- "details" par app/Utils/AuditLogger.php avant l'insertion.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    id_utilisateur INTEGER NULL,
+    cible_type TEXT NULL,
+    cible_id INTEGER NULL,
+    details TEXT NULL,
+    ip TEXT NULL,
+    user_agent TEXT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE SET NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_produit_categorie ON produit(id_categorie);
+CREATE INDEX IF NOT EXISTS idx_audit_action_date ON audit_log(action, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_utilisateur_date ON audit_log(id_utilisateur, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_date ON audit_log(created_at);
+CREATE INDEX IF NOT EXISTS idx_verification_utilisateur_date ON verification_email(id_utilisateur, created_at);
 CREATE INDEX IF NOT EXISTS idx_reinitialisation_email_date ON reinitialisation_mdp(email, created_at);
 CREATE INDEX IF NOT EXISTS idx_reinitialisation_ip_date ON reinitialisation_mdp(ip, created_at);
 CREATE INDEX IF NOT EXISTS idx_mouvement_produit_date ON mouvement_stock(id_produit, date_mouvement);

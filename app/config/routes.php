@@ -5,6 +5,7 @@ use app\controllers\AdminController;
 use app\controllers\AuthController;
 use app\controllers\CategoryController;
 use app\controllers\DashboardController;
+use app\controllers\EmailVerificationController;
 use app\controllers\EntreeController;
 use app\controllers\FournisseurController;
 use app\controllers\MovementController;
@@ -19,6 +20,7 @@ use app\middlewares\AdminMiddleware;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\ManagerMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\middlewares\VerifiedEmailMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
@@ -42,6 +44,7 @@ $router->get('/mot-de-passe-oublie', [$passwordReset, 'showRequestForm']);
 $router->post('/mot-de-passe-oublie', [$passwordReset, 'sendResetLink']);
 $router->get('/reinitialiser/@token:[a-f0-9]{64}', [$passwordReset, 'showResetForm']);
 $router->post('/reinitialiser/@token:[a-f0-9]{64}', [$passwordReset, 'resetPassword']);
+$router->get('/verifier-email/@token:[a-f0-9]{64}', [EmailVerificationController::class, 'verify']);
 $router->get('/boutique', [StoreController::class, 'index']);
 $router->post('/boutique/panier', [StoreController::class, 'updateCart']);
 $router->get('/hello-world/@name', function (string $name): void {
@@ -58,7 +61,11 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->group('/profil', function (Router $router): void {
         $router->get('', [ProfileController::class, 'index']);
         $router->post('', [ProfileController::class, 'update']);
+        $router->post('/email', [ProfileController::class, 'changeEmail']);
+        $router->post('/email/annuler', [ProfileController::class, 'cancelEmailChange']);
+        $router->post('/preferences', [ProfileController::class, 'savePreferences']);
     });
+    $router->post('/verifier-email/renvoyer', [EmailVerificationController::class, 'resend']);
 
     $router->get('/mouvements', [MovementController::class, 'index']);
 
@@ -72,6 +79,7 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
 
     $router->get('/admin', [AdminController::class, 'index'])->addMiddleware(AdminMiddleware::class);
     $router->post('/admin/users/@id:[0-9]+/role', [AdminController::class, 'updateRole'])->addMiddleware(AdminMiddleware::class);
+    $router->get('/admin/journal', [AdminController::class, 'journal'])->addMiddleware(AdminMiddleware::class);
     $router->get('/admin/corbeille', [AdminController::class, 'trash'])->addMiddleware(AdminMiddleware::class);
     $router->post('/admin/corbeille/@type/@id:[0-9]+/restaurer', [AdminController::class, 'restore'])->addMiddleware(AdminMiddleware::class);
     $router->post('/admin/corbeille/@type/@id:[0-9]+/supprimer-definitivement', [AdminController::class, 'permanentDelete'])->addMiddleware(AdminMiddleware::class);
@@ -118,7 +126,7 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->post('/sorties', [$sortie, 'form']);
     $router->get('/sorties/ajouter', [$sortie, 'form']);
     $router->get('/stock', [$stock, 'index']);
-}, [AuthMiddleware::class], [SecurityHeadersMiddleware::class]);
+}, [AuthMiddleware::class, VerifiedEmailMiddleware::class], [SecurityHeadersMiddleware::class]);
 
 $app->map('flight.notFoundHandler', function () use ($app): void {
     $app->response()->status(404);

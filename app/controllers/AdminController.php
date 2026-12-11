@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\AuditLog;
+use app\models\Trash;
 use app\models\User;
+use app\utils\AuditLogger;
 use app\utils\Csrf;
+use DomainException;
 use flight\Engine;
 
 final class AdminController
@@ -71,17 +75,55 @@ final class AdminController
             return;
         }
 
+        AuditLogger::log('role_changed', 'utilisateur', (int) $id, [
+            'nom' => (string) $user['nom'],
+            'ancien_role' => (string) $user['role'],
+            'nouveau_role' => $role,
+        ]);
         $this->setFlash('success', 'Le rôle de l’utilisateur a été mis à jour.');
         $this->app->redirect('/admin', 303);
     }
 
+    /** GET /admin/journal : journal paginé, filtrable par action, utilisateur et période. */
+    public function journal(): void
+    {
+        $query = $this->app->request()->query->getData();
+        $filters = AuditLog::normalizeFilters($query);
+        $log = new AuditLog($this->app->db());
+
+        $total = $log->count($filters);
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min(max(1, (int) ($query['page'] ?? 1)), $totalPages);
+
+        $this->app->render('admin/journal', [
+            'entries' => $log->search($filters, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'filters' => $filters,
+            'actions' => AuditLogger::ACTIONS,
+            'users' => $log->users(),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
+        ]);
+    }
+
+    /** GET /admin/corbeille : liste paginée de tous les éléments supprimés, filtrable par type. */
     public function trash(): void
     {
-        $db = $this->app->db();
+        $query = $this->app->request()->query;
+        $type = Trash::normalizeType($query->type ?? null);
+        $trash = new Trash($this->app->db());
+
+        $total = $trash->count($type);
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min(max(1, (int) ($query->page ?? 1)), $totalPages);
+
         $this->app->render('admin/trash', [
-            'categories' => $db->query('SELECT id, nom, deleted_at FROM categorie WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
-            'produits' => $db->query('SELECT id, reference, nom, deleted_at FROM produit WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
-            'fournisseurs' => $db->query('SELECT id, nom, deleted_at FROM fournisseur WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')->fetchAll(),
+            'items' => $trash->items($type, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'types' => Trash::TYPES,
+            'type' => $type,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'csrf_token' => Csrf::token(),
             'flash' => $this->consumeFlash(),
         ]);
@@ -89,8 +131,7 @@ final class AdminController
 
     public function restore(string $type, string $id): void
     {
-        $tables = ['categorie' => 'categorie', 'produit' => 'produit', 'fournisseur' => 'fournisseur'];
-        if (!isset($tables[$type])) {
+        if (Trash::normalizeType($type) === '') {
             $this->app->notFound();
             return;
         }
@@ -100,9 +141,16 @@ final class AdminController
             $this->app->redirect('/admin/corbeille');
             return;
         }
-        $statement = $this->app->db()->prepare('UPDATE ' . $tables[$type] . ' SET actif = 1, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NOT NULL');
-        $statement->execute([(int) $id]);
-        $this->setFlash('success', 'Élément restauré.');
+        try {
+            (new Trash($this->app->db()))->restore($type, (int) $id);
+        } catch (DomainException $exception) {
+            $this->setFlash('error', $exception->getMessage());
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $name = AuditLogger::targetName($type, (int) $id);
+        AuditLogger::log('restore', $type, (int) $id, ['nom' => $name]);
+        $this->setFlash('success', '« ' . $name . ' » a été restauré.');
         $this->app->redirect('/admin/corbeille');
     }
 
@@ -133,9 +181,17 @@ final class AdminController
             return;
         }
 
+        // Nom lu avant la suppression : la ligne n'existera plus ensuite.
+        $name = AuditLogger::targetName($type, (int) $id);
         $statement = $this->app->db()->prepare('DELETE FROM ' . $tables[$type] . ' WHERE id = ? AND deleted_at IS NOT NULL');
         $statement->execute([(int) $id]);
-        $this->setFlash('success', 'Élément supprimé définitivement.');
+        if ($statement->rowCount() === 0) {
+            $this->setFlash('error', 'Cet élément est introuvable ou n’est plus dans la corbeille.');
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        AuditLogger::log('hard_delete', $type, (int) $id, ['nom' => $name]);
+        $this->setFlash('success', '« ' . $name . ' » a été supprimé définitivement.');
         $this->app->redirect('/admin/corbeille');
     }
 

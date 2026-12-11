@@ -30,4 +30,15 @@ foreach (['utilisateur', 'categorie', 'fournisseur', 'produit'] as $table) {
     }
 }
 
+// Vérification de l'adresse e-mail (niveau 3). Les comptes créés avant cette
+// fonction sont considérés comme vérifiés, pour ne pas bloquer les comptes existants.
+$userColumns = $pdo->query('PRAGMA table_info(utilisateur)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('email_verified_at', $userColumns, true)) {
+    $pdo->exec('ALTER TABLE utilisateur ADD COLUMN email_verified_at TEXT NULL');
+    $pdo->exec('UPDATE utilisateur SET email_verified_at = CURRENT_TIMESTAMP');
+}
+if (!in_array('email_en_attente', $userColumns, true)) {
+    $pdo->exec('ALTER TABLE utilisateur ADD COLUMN email_en_attente TEXT NULL COLLATE NOCASE');
+}
+
 fwrite(STDOUT, "Base SQLite initialisee : {$databasePath}" . PHP_EOL);
