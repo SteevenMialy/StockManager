@@ -14,12 +14,14 @@ $userPassword = getenv('STOCK_USER_PASSWORD') ?: 'ChangeMe123!';
 $managerPassword = getenv('STOCK_MANAGER_PASSWORD') ?: 'ChangeMe123!';
 
 $statement = $pdo->prepare(
-    'INSERT INTO utilisateur (nom, email, mot_de_passe, role) VALUES (?, ?, ?, ?)
-     ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, mot_de_passe = excluded.mot_de_passe, role = excluded.role, actif = 1'
+    'INSERT INTO utilisateur (nom, email, mot_de_passe, role, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+     ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, mot_de_passe = excluded.mot_de_passe, role = excluded.role, actif = 1,
+        email_verified_at = COALESCE(utilisateur.email_verified_at, CURRENT_TIMESTAMP)'
 );
 $statement->execute(['Administrateur', 'admin@stockmanager.local', password_hash($adminPassword, PASSWORD_DEFAULT), 'admin']);
 $statement->execute(['Utilisateur de test', 'user@stockmanager.local', password_hash($userPassword, PASSWORD_DEFAULT), 'utilisateur']);
 $statement->execute(['Gestionnaire de test', 'manager@stockmanager.local', password_hash($managerPassword, PASSWORD_DEFAULT), 'gestionnaire']);
+$statement->execute(['Client de démonstration', 'client@stockmanager.local', password_hash($userPassword, PASSWORD_DEFAULT), 'visiteur']);
 
 $categoryStatement = $pdo->prepare('INSERT OR IGNORE INTO categorie (nom, actif) VALUES (?, 1)');
 foreach (['Alimentation', 'Papeterie', 'Boissons'] as $categoryName) {
@@ -78,6 +80,13 @@ $movementInsert = $pdo->prepare(
 );
 
 // Seules les lignes marquées [DEMO] sont remplacées lors d'une nouvelle initialisation.
+// La commande de démonstration (nom de livraison "[DEMO] ...") est supprimée
+// avant ses mouvements de réservation, liés par des clés étrangères RESTRICT.
+$demoOrderIds = "SELECT id FROM commande WHERE nom_livraison LIKE '[DEMO]%'";
+$pdo->exec("DELETE FROM commande_mouvement WHERE id_commande IN ({$demoOrderIds})");
+$pdo->exec("DELETE FROM ligne_commande WHERE id_commande IN ({$demoOrderIds})");
+$pdo->exec("DELETE FROM historique_commande WHERE id_commande IN ({$demoOrderIds})");
+$pdo->exec("DELETE FROM commande WHERE nom_livraison LIKE '[DEMO]%'");
 $pdo->exec("DELETE FROM mouvement_stock WHERE motif LIKE '[DEMO]%'");
 $demoMovements = [
     ['SKU-001', $entryTypeId, 40, 15000, $suppliers['Grossiste Mada'], '[DEMO] Livraison initiale', date('Y-m-d H:i:s', strtotime('-2 days'))],
@@ -94,10 +103,38 @@ foreach ($demoMovements as $movement) {
     $movementInsert->execute([$productId, $movement[1], $movement[2], $movement[3], $movement[4], $movement[5], $movement[6], $adminId]);
 }
 
+// Commande de démonstration en retard : confirmée il y a 4 jours sans évolution
+// depuis (délai "confirmee" dépassé, voir Order::LATE_AFTER_DAYS). Elle suit le
+// même fonctionnement qu'une vraie commande : réservation du stock + historique.
+$adminLookup->execute(['client@stockmanager.local']);
+$clientId = (int) $adminLookup->fetchColumn();
+$productLookup->execute(['SKU-004']);
+$demoProductId = (int) $productLookup->fetchColumn();
+$orderDate = gmdate('Y-m-d H:i:s', strtotime('-5 days'));
+$confirmDate = gmdate('Y-m-d H:i:s', strtotime('-4 days'));
+$pdo->prepare(
+    "INSERT INTO commande (id_utilisateur, nom_livraison, telephone_livraison, adresse_livraison, statut, total, created_at, updated_at)
+     VALUES (?, '[DEMO] Client de démonstration', '034 00 000 03', 'Antananarivo', 'confirmee', 1600, ?, ?)"
+)->execute([$clientId, $orderDate, $confirmDate]);
+$demoOrderId = (int) $pdo->lastInsertId();
+$pdo->prepare(
+    "INSERT INTO ligne_commande (id_commande, id_produit, reference_produit, nom_produit, quantite, prix_unitaire)
+     VALUES (?, ?, 'SKU-004', 'Stylo bleu', 2, 800)"
+)->execute([$demoOrderId, $demoProductId]);
+$movementInsert->execute([$demoProductId, $exitTypeId, 2, null, null, '[DEMO] Commande #' . $demoOrderId . ' - réservation', $orderDate, $clientId]);
+$pdo->prepare("INSERT INTO commande_mouvement (id_commande, id_mouvement, action) VALUES (?, ?, 'reservation')")
+    ->execute([$demoOrderId, (int) $pdo->lastInsertId()]);
+$historyInsert = $pdo->prepare(
+    'INSERT INTO historique_commande (id_commande, id_utilisateur, ancien_statut, nouveau_statut, created_at) VALUES (?, ?, ?, ?, ?)'
+);
+$historyInsert->execute([$demoOrderId, $clientId, null, 'nouvelle', $orderDate]);
+$historyInsert->execute([$demoOrderId, $adminId, 'nouvelle', 'confirmee', $confirmDate]);
+
 $pdo->commit();
 
 fwrite(STDOUT, "Comptes de développement créés ou mis à jour." . PHP_EOL);
 fwrite(STDOUT, "Admin : admin@stockmanager.local / mot de passe fourni par STOCK_ADMIN_PASSWORD ou ChangeMe123!" . PHP_EOL);
 fwrite(STDOUT, "Utilisateur : user@stockmanager.local / mot de passe fourni par STOCK_USER_PASSWORD ou ChangeMe123!" . PHP_EOL);
 fwrite(STDOUT, "Gestionnaire : manager@stockmanager.local / mot de passe fourni par STOCK_MANAGER_PASSWORD ou ChangeMe123!" . PHP_EOL);
+fwrite(STDOUT, "Client : client@stockmanager.local / même mot de passe que l'utilisateur (commande de démonstration en retard)" . PHP_EOL);
 fwrite(STDOUT, "Données de démonstration : catégories, fournisseurs, produits et mouvements ajoutés." . PHP_EOL);

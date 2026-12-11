@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\PasswordReset;
+use app\utils\AuditLogger;
 use app\utils\Csrf;
 use flight\Engine;
 
@@ -55,6 +56,9 @@ final class PasswordResetController
         }
 
         $result = $resets->createRequest($email, $ip);
+        $userId = $result !== null ? (int) $result['user']['id'] : null;
+        // Journalisé même pour une adresse inconnue (utile pour repérer des essais) ; jamais le jeton.
+        AuditLogger::log('password_reset_requested', 'utilisateur', $userId, ['email' => $email, 'compte_existe' => $result !== null], $userId);
         if ($result !== null) {
             $this->sendMail($result['user'], $result['token']);
         }
@@ -102,6 +106,9 @@ final class PasswordResetController
             $this->renderResetForm($token, $status, []);
             return;
         }
+
+        $userId = $resets->userIdForToken($token);
+        AuditLogger::log('password_reset_done', 'utilisateur', $userId, [], $userId);
 
         // Un éventuel ancien utilisateur connecté dans ce navigateur est déconnecté.
         unset($_SESSION['user']);

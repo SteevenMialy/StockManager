@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\utils\AuditLogger;
 use app\utils\Csrf;
 use flight\Engine;
 
@@ -338,8 +339,14 @@ class ProduitController
 		if ($count > 0) {
 			$this->flash('error', 'Ce produit ne peut pas être supprimé : il possède ' . $count . ' mouvement(s) de stock.');
 			$this->app->redirect('/produits/' . $id);
+			// redirect() n'arrête pas l'exécution : sans ce return, le produit était supprimé malgré l'erreur.
+			return;
 		}
-		$db->prepare('UPDATE produit SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL')->execute([$id]);
+		$softDelete = $db->prepare('UPDATE produit SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+		$softDelete->execute([$id]);
+		if ($softDelete->rowCount() > 0) {
+			AuditLogger::log('soft_delete', 'produit', $id, ['nom' => AuditLogger::targetName('produit', $id)]);
+		}
 		$this->flash('success', 'Produit supprimé.');
 		$this->app->redirect('/produits');
 	}
@@ -361,7 +368,12 @@ class ProduitController
 			$this->app->redirect('/produits/' . $id);
 			return;
 		}
-		$this->db()->prepare('DELETE FROM produit WHERE id = ? AND deleted_at IS NOT NULL')->execute([$id]);
+		$name = AuditLogger::targetName('produit', $id);
+		$hardDelete = $this->db()->prepare('DELETE FROM produit WHERE id = ? AND deleted_at IS NOT NULL');
+		$hardDelete->execute([$id]);
+		if ($hardDelete->rowCount() > 0) {
+			AuditLogger::log('hard_delete', 'produit', $id, ['nom' => $name]);
+		}
 		$this->flash('success', 'Produit supprimé définitivement.');
 		$this->app->redirect('/produits');
 	}

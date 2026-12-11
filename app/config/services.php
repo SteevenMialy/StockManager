@@ -101,6 +101,9 @@ $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::c
 $app->register('db', $pdoClass, [ $dsn ]);
 $app->db()->exec('PRAGMA foreign_keys = ON');
 
+// Fonction t() pour les traductions dans les vues (voir app/Utils/Lang.php).
+require_once __DIR__ . $ds . '..' . $ds . 'Utils' . $ds . 'helpers.php';
+
 /**********************************************
  *       Envoi d'e-mail (simulé)              *
  **********************************************

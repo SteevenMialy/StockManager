@@ -26,6 +26,8 @@ final class DashboardController
         $this->app->render('dashboard/index', [
             'indicators' => $this->dashboard->indicators($period, $movementUserId),
             'alerts' => $this->dashboard->alerts(),
+            // Les commandes ne sont visibles que des gestionnaires et administrateurs.
+            'alert_summary' => $this->dashboard->alertSummary($canViewAllMovements),
             'chart' => $this->dashboard->chartData($period, $movementUserId),
             'can_view_stock_value' => $canViewAllMovements,
             'period' => $period,

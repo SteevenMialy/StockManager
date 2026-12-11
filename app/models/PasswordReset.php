@@ -151,6 +151,13 @@ final class PasswordReset
         return 'valid';
     }
 
+    /** Compte concerné par un jeton (utilisé ou non), pour le journal. */
+    public function userIdForToken(string $token): ?int
+    {
+        $row = $this->findByToken($token);
+        return $row === null ? null : (int) $row['id_utilisateur'];
+    }
+
     private function findByToken(string $token): ?array
     {
         $statement = $this->db->prepare(

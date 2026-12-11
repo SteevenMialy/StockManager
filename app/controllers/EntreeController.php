@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\utils\Csrf;
+use app\utils\Idempotency;
 use flight\Engine;
 
 class EntreeController
@@ -85,8 +86,17 @@ class EntreeController
 				'motif' => trim($_POST['motif'] ?? ''),
 				'date_mouvement' => trim($_POST['date_mouvement'] ?? ''),
 			];
-			if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$csrfValid = Csrf::isValid(is_string($csrfToken) ? $csrfToken : null);
+			if (!$csrfValid) {
 				$errors[] = 'Le formulaire a expiré. Rechargez la page et réessayez.';
+			}
+			// Nouvel essai d'un envoi déjà enregistré (réponse perdue) : pas de doublon.
+			$idempotencyKey = Idempotency::fromRequest($_POST[Idempotency::FIELD] ?? null);
+			$previous = $csrfValid ? Idempotency::previous($this->db(), $idempotencyKey, $this->userId(), '/entrees/ajouter') : null;
+			if ($previous !== null) {
+				$this->flash('success', $previous['message'] . ' Cette demande avait déjà été reçue : rien n’a été ajouté en double.');
+				$this->app->redirect($previous['redirect']);
+				return;
 			}
 			if ($values['id_produit'] === '') {
 				$errors[] = 'Le produit est requis.';
@@ -134,12 +144,22 @@ class EntreeController
 						VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
 						->execute([$productId, $typeId, $q, $price,
 							$supplierId, $values['motif'], date('Y-m-d H:i:s', strtotime($values['date_mouvement'])), $this->userId()]);
+					$message = 'Entrée de stock enregistrée (quantité : ' . $q . ').';
+					Idempotency::remember($db, $idempotencyKey, $this->userId(), '/entrees/ajouter', '/entrees?added=1', $message);
 					$db->commit();
-					$this->flash('success', 'Entrée de stock enregistrée (quantité : ' . $q . ').');
+					$this->flash('success', $message);
 					$this->app->redirect('/entrees?added=1');
+					return;
 				} catch (\Throwable $e) {
 					if ($db->inTransaction()) {
 						$db->rollBack();
+					}
+					// Deux envois simultanés avec la même clé : le second a été annulé.
+					$previous = Idempotency::previous($db, $idempotencyKey, $this->userId(), '/entrees/ajouter');
+					if ($previous !== null) {
+						$this->flash('success', $previous['message'] . ' Cette demande avait déjà été reçue : rien n’a été ajouté en double.');
+						$this->app->redirect($previous['redirect']);
+						return;
 					}
 					error_log('Stock entry failed: ' . $e->getMessage());
 					$errors[] = 'Impossible d’enregistrer l’entrée de stock. Vérifiez les données et réessayez.';

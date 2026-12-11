@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\utils\AuditLogger;
 use app\utils\Csrf;
 use flight\Engine;
 
@@ -244,7 +245,11 @@ class FournisseurController
 			$this->app->redirect('/fournisseurs/' . $id);
 			return;
 		}
-		$db->prepare('UPDATE fournisseur SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL')->execute([$id]);
+		$softDelete = $db->prepare('UPDATE fournisseur SET actif = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+		$softDelete->execute([$id]);
+		if ($softDelete->rowCount() > 0) {
+			AuditLogger::log('soft_delete', 'fournisseur', $id, ['nom' => AuditLogger::targetName('fournisseur', $id)]);
+		}
 		$this->flash('success', 'Fournisseur supprimé.');
 		$this->app->redirect('/fournisseurs');
 	}
@@ -265,7 +270,12 @@ class FournisseurController
 			$this->app->redirect('/fournisseurs/' . $id);
 			return;
 		}
-		$this->db()->prepare('DELETE FROM fournisseur WHERE id = ? AND deleted_at IS NOT NULL')->execute([$id]);
+		$name = AuditLogger::targetName('fournisseur', $id);
+		$hardDelete = $this->db()->prepare('DELETE FROM fournisseur WHERE id = ? AND deleted_at IS NOT NULL');
+		$hardDelete->execute([$id]);
+		if ($hardDelete->rowCount() > 0) {
+			AuditLogger::log('hard_delete', 'fournisseur', $id, ['nom' => $name]);
+		}
 		$this->flash('success', 'Fournisseur supprimé définitivement.');
 		$this->app->redirect('/fournisseurs');
 	}
