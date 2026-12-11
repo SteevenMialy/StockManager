@@ -76,6 +76,16 @@ return [
 		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'database' . $ds . 'stockmanager.sqlite',
 	],
 
+	// URL publique de l'application, utilisée dans les liens envoyés par e-mail.
+	'app' => [
+		'url' => 'http://localhost:8000',
+	],
+
+	// E-mails simulés : écrits dans ce fichier au lieu d'être envoyés.
+	'mail' => [
+		'log_file' => __DIR__ . $ds . '..' . $ds . 'log' . $ds . 'mails.log',
+	],
+
 	// Google OAuth Credentials
 	// 'google_oauth' => [
 	//     'client_id'     => 'your_client_id',     // Google API client ID

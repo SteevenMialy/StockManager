@@ -9,6 +9,7 @@ use app\controllers\EntreeController;
 use app\controllers\FournisseurController;
 use app\controllers\MovementController;
 use app\controllers\OrderManagementController;
+use app\controllers\PasswordResetController;
 use app\controllers\ProduitController;
 use app\controllers\ProfileController;
 use app\controllers\SortieController;
@@ -25,6 +26,7 @@ use flight\net\Router;
 /** @var Engine $app */
 
 $auth = new AuthController($app);
+$passwordReset = new PasswordResetController($app);
 $fournisseur = new FournisseurController($app);
 $produit = new ProduitController($app);
 $entree = new EntreeController($app);
@@ -36,6 +38,10 @@ $router->get('/login', [$auth, 'showLogin']);
 $router->post('/login', [$auth, 'login']);
 $router->get('/inscription', [$auth, 'showRegistration']);
 $router->post('/inscription', [$auth, 'register']);
+$router->get('/mot-de-passe-oublie', [$passwordReset, 'showRequestForm']);
+$router->post('/mot-de-passe-oublie', [$passwordReset, 'sendResetLink']);
+$router->get('/reinitialiser/@token:[a-f0-9]{64}', [$passwordReset, 'showResetForm']);
+$router->post('/reinitialiser/@token:[a-f0-9]{64}', [$passwordReset, 'resetPassword']);
 $router->get('/boutique', [StoreController::class, 'index']);
 $router->post('/boutique/panier', [StoreController::class, 'updateCart']);
 $router->get('/hello-world/@name', function (string $name): void {

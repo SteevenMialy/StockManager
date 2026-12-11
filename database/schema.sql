@@ -119,7 +119,26 @@ CREATE TABLE IF NOT EXISTS historique_commande (
     FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
+-- Demandes de réinitialisation du mot de passe.
+-- Une ligne est créée pour chaque demande, même pour une adresse inconnue
+-- (id_utilisateur et token_hash à NULL) afin de pouvoir limiter le nombre de
+-- demandes sans révéler si le compte existe. Seul le hash SHA-256 du jeton est
+-- stocké : une fuite de la base ne donne pas de lien utilisable.
+CREATE TABLE IF NOT EXISTS reinitialisation_mdp (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE,
+    id_utilisateur INTEGER NULL,
+    token_hash TEXT NULL UNIQUE,
+    ip TEXT NULL,
+    expires_at TEXT NULL,
+    used_at TEXT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_produit_categorie ON produit(id_categorie);
+CREATE INDEX IF NOT EXISTS idx_reinitialisation_email_date ON reinitialisation_mdp(email, created_at);
+CREATE INDEX IF NOT EXISTS idx_reinitialisation_ip_date ON reinitialisation_mdp(ip, created_at);
 CREATE INDEX IF NOT EXISTS idx_mouvement_produit_date ON mouvement_stock(id_produit, date_mouvement);
 CREATE INDEX IF NOT EXISTS idx_mouvement_type ON mouvement_stock(id_type_mouvement);
 CREATE INDEX IF NOT EXISTS idx_mouvement_fournisseur ON mouvement_stock(id_fournisseur);

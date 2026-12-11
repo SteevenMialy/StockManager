@@ -102,6 +102,18 @@ $app->register('db', $pdoClass, [ $dsn ]);
 $app->db()->exec('PRAGMA foreign_keys = ON');
 
 /**********************************************
+ *       Envoi d'e-mail (simulé)              *
+ **********************************************
+ * Les e-mails sont écrits dans app/log/mails.log.
+ * L'URL de l'application sert à construire les liens envoyés : elle vient
+ * de la configuration et jamais de l'en-tête Host, qui peut être falsifié.
+ **********************************************/
+$app->register('mailer', \app\utils\Mailer::class, [
+	$config['mail']['log_file'] ?? __DIR__ . $ds . '..' . $ds . 'log' . $ds . 'mails.log',
+	$config['app']['url'] ?? 'http://localhost:8000',
+]);
+
+/**********************************************
  *         Third-Party Integrations           *
  **********************************************/
 // Google OAuth Example:

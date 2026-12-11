@@ -25,7 +25,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
         <form method="post" action="/login">
             <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
             <div class="mb-3"><label class="form-label" for="email">E-mail</label><input class="form-control" id="email" type="email" name="email" value="<?= $escape($email) ?>" required autocomplete="username"></div>
-            <div class="mb-3"><label class="form-label" for="password">Mot de passe</label><input class="form-control" id="password" type="password" name="password" required autocomplete="current-password"></div>
+            <div class="mb-3"><label class="form-label" for="password">Mot de passe</label><input class="form-control" id="password" type="password" name="password" required autocomplete="current-password"><div class="text-end mt-1"><a class="small" href="/mot-de-passe-oublie">Mot de passe oublié ?</a></div></div>
             <div class="mb-3"><label class="form-label" for="demo-account">Compte de démonstration</label><select class="form-select" id="demo-account" data-demo-account><option value="admin" data-email="admin@stockmanager.local" data-password="ChangeMe123!" selected>Administrateur</option><option value="manager" data-email="manager@stockmanager.local" data-password="ChangeMe123!">Gestionnaire</option><option value="user" data-email="user@stockmanager.local" data-password="ChangeMe123!">Utilisateur</option></select><div class="form-text">Sélectionnez un rôle pour remplir les identifiants de test.</div></div>
             <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Se connecter</button>
         </form>
