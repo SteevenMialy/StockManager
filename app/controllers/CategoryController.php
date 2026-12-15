@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\Category;
+use app\utils\AuditLogger;
 use app\utils\Csrf;
 use flight\Engine;
 use PDOException;
@@ -121,6 +122,7 @@ final class CategoryController
         }
 
         $this->categories->delete($id);
+        AuditLogger::log('soft_delete', 'categorie', $id, ['nom' => AuditLogger::targetName('categorie', $id)]);
         $this->setFlash('success', 'Categorie supprimee avec succes.');
         $this->app->redirect('/categories');
     }
@@ -143,7 +145,11 @@ final class CategoryController
             return;
         }
 
+        $name = AuditLogger::targetName('categorie', $id);
         $this->categories->permanentDelete($id);
+        if (AuditLogger::targetName('categorie', $id) === null && $name !== null) {
+            AuditLogger::log('hard_delete', 'categorie', $id, ['nom' => $name]);
+        }
         $this->setFlash('success', 'Catégorie supprimée définitivement.');
         $this->app->redirect('/categories');
     }

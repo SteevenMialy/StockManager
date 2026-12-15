@@ -23,8 +23,8 @@ $csrfToken = $csrf_token ?? '';
         <section class="col-lg-7">
             <div class="card"><div class="card-body">
                 <?php if ($errors !== []): ?><div class="alert alert-danger" role="alert"><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= $escape((string) $error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-                <form method="post" action="/boutique/commander">
-                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                <form method="post" action="/boutique/commander" data-resilient>
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><?= \app\utils\Idempotency::field() ?>
                     <div class="mb-3"><label class="form-label" for="nom">Nom du destinataire</label><input class="form-control" id="nom" name="nom" maxlength="100" required value="<?= $escape((string) $values['nom']) ?>"></div>
                     <div class="mb-3"><label class="form-label" for="telephone">Téléphone</label><input class="form-control" id="telephone" name="telephone" type="tel" maxlength="20" required value="<?= $escape((string) $values['telephone']) ?>"></div>
                     <div class="mb-3"><label class="form-label" for="adresse">Adresse de livraison</label><textarea class="form-control" id="adresse" name="adresse" rows="3" maxlength="500" required><?= $escape((string) $values['adresse']) ?></textarea></div>
@@ -42,5 +42,6 @@ $csrfToken = $csrf_token ?? '';
         </div></div></aside>
     </div>
 </main>
+<script nonce="<?= $escape((string) \Flight::get('csp_nonce')) ?>" src="/assets/app.js"></script>
 </body>
 </html>

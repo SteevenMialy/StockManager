@@ -6,10 +6,12 @@ INSERT OR IGNORE INTO typemouvement (code, libelle) VALUES
     ('entree', 'Entrée'),
     ('sortie', 'Sortie');
 
-INSERT OR IGNORE INTO utilisateur (nom, email, mot_de_passe, role) VALUES
-    ('Administrateur', 'admin@stockmanager.local', '$2y$10$wnQE7wEV4tBECr/HmFed5.u2TO5tz9Gn4xD/7L5mbotMYWU3vWpVC', 'admin'),
-    ('Utilisateur de test', 'user@stockmanager.local', '$2y$10$0qSvAuqJzCCI5i3tpFXPBOC1/f0fJ.ldvpxDRnmEMGNdcGXZrx.nC', 'utilisateur'),
-    ('Gestionnaire de test', 'manager@stockmanager.local', '$2y$10$SUpybDTkeXRclYpA.a66zOvMTI232nKnXFQ4aKNjAM5B/sONZO3Ie', 'gestionnaire');
+-- Les comptes de démonstration sont créés avec une adresse déjà vérifiée.
+INSERT OR IGNORE INTO utilisateur (nom, email, mot_de_passe, role, email_verified_at) VALUES
+    ('Administrateur', 'admin@stockmanager.local', '$2y$10$wnQE7wEV4tBECr/HmFed5.u2TO5tz9Gn4xD/7L5mbotMYWU3vWpVC', 'admin', CURRENT_TIMESTAMP),
+    ('Utilisateur de test', 'user@stockmanager.local', '$2y$10$0qSvAuqJzCCI5i3tpFXPBOC1/f0fJ.ldvpxDRnmEMGNdcGXZrx.nC', 'utilisateur', CURRENT_TIMESTAMP),
+    ('Gestionnaire de test', 'manager@stockmanager.local', '$2y$10$SUpybDTkeXRclYpA.a66zOvMTI232nKnXFQ4aKNjAM5B/sONZO3Ie', 'gestionnaire', CURRENT_TIMESTAMP),
+    ('Client de démonstration', 'client@stockmanager.local', '$2y$10$0qSvAuqJzCCI5i3tpFXPBOC1/f0fJ.ldvpxDRnmEMGNdcGXZrx.nC', 'visiteur', CURRENT_TIMESTAMP);
 
 INSERT OR IGNORE INTO categorie (nom, actif) VALUES
     ('Alimentation', 1),

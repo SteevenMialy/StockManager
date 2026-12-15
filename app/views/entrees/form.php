@@ -10,8 +10,8 @@ $added = !empty($added);
 	<?php if (!empty($errors)): ?>
 		<div class="flash error"><?= htmlspecialchars(implode('<br>', $errors)) ?></div>
 	<?php endif; ?>
-	<form method="post" action="">
-		<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+	<form method="post" action="" data-resilient>
+		<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>"><?= \app\utils\Idempotency::field() ?>
 		<div class="row">
 			<div>
 				<label class="required">Produit</label>
