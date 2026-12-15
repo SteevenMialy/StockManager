@@ -1,7 +1,7 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
-**Classe / promotion** : ………………………………………………
+**Binôme** : ETU004112 & ETU004179
+**Classe / promotion** :promotion-18
 **Dépôt Git** : ………………………………………………
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
