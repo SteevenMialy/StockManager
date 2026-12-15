@@ -44,10 +44,10 @@ tests/v1.sh et tests/v2.sh
 
 Points d'attention avant de coder :
 
-- [ ] **Git d'abord (partie 0)** : l'arbre de travail contient encore les modifications non commitées du niveau 3 partie 2 et les deux fichiers du TP sont non suivis. Décider ensemble du sort de ces modifications (commit sur la branche actuelle ou stash) **avant** de créer la branche et le tag `v0`, sinon le tag ne reflétera pas l'état réel de l'application.
-- [ ] **Authentification de l'API** : les routes web sont protégées par `AuthMiddleware` (redirection HTML vers `/login`). Décision retenue : API sous session, mêmes rôles que le web — `GET` : tout employé connecté, `POST`/`PUT` : `gestionnaire` ou `admin` (`ManagerMiddleware`), `DELETE` : `admin` uniquement (comme la suppression web). Les tests `curl` devront donc passer par un cookie de session (voir partie 2) — c'est aussi ce qui rend l'accès direct sans session testable.
-- [ ] **DELETE = suppression logique** : côté web, supprimer un produit pose `deleted_at` et `actif = 0`, et est bloqué s'il possède des mouvements (`ProduitController.php:336-352`). L'API réutilise exactement cette règle : `DELETE` réussi → `204`, produit avec mouvements → `409` en JSON (extension assumée du tableau des codes du sujet, à noter dans le Suivi).
-- [ ] Supprimer l'exemple du squelette FlightPHP (`/api/users`, `ApiExampleController`, routes `app/config/routes.php:97-101`) remplacé par la vraie API.
+- [x] **Git d'abord (partie 0)** : l'arbre de travail contient encore les modifications non commitées du niveau 3 partie 2 et les deux fichiers du TP sont non suivis. Décider ensemble du sort de ces modifications (commit sur la branche actuelle ou stash) **avant** de créer la branche et le tag `v0`, sinon le tag ne reflétera pas l'état réel de l'application.
+- [x] **Authentification de l'API** : les routes web sont protégées par `AuthMiddleware` (redirection HTML vers `/login`). Décision retenue : API sous session, mêmes rôles que le web — `GET` : tout employé connecté, `POST`/`PUT` : `gestionnaire` ou `admin` (`ManagerMiddleware`), `DELETE` : `admin` uniquement (comme la suppression web). Les tests `curl` devront donc passer par un cookie de session (voir partie 2) — c'est aussi ce qui rend l'accès direct sans session testable.
+- [x] **DELETE = suppression logique** : côté web, supprimer un produit pose `deleted_at` et `actif = 0`, et est bloqué s'il possède des mouvements (`ProduitController.php:336-352`). L'API réutilise exactement cette règle : `DELETE` réussi → `204`, produit avec mouvements → `409` en JSON (extension assumée du tableau des codes du sujet, à noter dans le Suivi).
+- [x] Supprimer l'exemple du squelette FlightPHP (`/api/users`, `ApiExampleController`, routes `app/config/routes.php:97-101`) remplacé par la vraie API.
 
 ---
 
