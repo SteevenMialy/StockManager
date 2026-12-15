@@ -95,13 +95,14 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/commandes/@id:[0-9]+', [OrderManagementController::class, 'show'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/commandes/@id:[0-9]+/statut', [OrderManagementController::class, 'updateStatus'])->addMiddleware(ManagerMiddleware::class);
 
-    // API REST v1 (lecture) : même modèle que les pages web, sortie JSON.
+    // API REST v1 : même modèle que les pages web, sortie JSON.
+    // Écritures réservées aux mêmes rôles que le web (gestionnaire+, suppression admin).
     $router->group('/api/v1', function (Router $router) use ($app): void {
         $produitsV1 = new ProduitControllerV1($app);
 
         $router->get('/produits', [$produitsV1, 'lister']);
-        $router->get('/produits/@id:[0-9]+', [$produitsV1, 'lire']);
         $router->post('/produits', [$produitsV1, 'creer'])->addMiddleware(ManagerMiddleware::class);
+        $router->get('/produits/@id:[0-9]+', [$produitsV1, 'lire']);
         $router->put('/produits/@id:[0-9]+', [$produitsV1, 'modifier'])->addMiddleware(ManagerMiddleware::class);
         $router->delete('/produits/@id:[0-9]+', [$produitsV1, 'supprimer'])->addMiddleware(AdminMiddleware::class);
     });

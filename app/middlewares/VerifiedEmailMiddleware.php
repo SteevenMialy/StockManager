@@ -52,6 +52,12 @@ final class VerifiedEmailMiddleware
             return true;
         }
 
+        if ($path === '/api' || strpos($path, '/api/') === 0) {
+            $this->app->response()->header('Content-Type', 'application/json');
+            $this->app->halt(403, json_encode(['erreur' => 'Confirmez d\'abord votre adresse e-mail avec le lien reçu.'], JSON_UNESCAPED_UNICODE), true);
+            return false;
+        }
+
         $_SESSION['flash'] = [
             'type' => 'warning',
             'message' => 'Confirmez d\'abord votre adresse e-mail avec le lien reçu. Vous pouvez le renvoyer depuis cette page.',
