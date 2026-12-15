@@ -6,10 +6,10 @@ namespace app\controllers;
 
 use app\models\Order;
 use app\models\UserPreference;
-use app\utils\AuditLogger;
-use app\utils\Csrf;
-use app\utils\Idempotency;
-use app\utils\Lang;
+use app\Utils\AuditLogger;
+use app\Utils\Csrf;
+use app\Utils\Idempotency;
+use app\Utils\Lang;
 use DomainException;
 use flight\Engine;
 

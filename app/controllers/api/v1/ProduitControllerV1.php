@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace app\controllers\api\v1;
 
 use app\models\Product;
-use app\utils\Reponse;
+use app\Utils\Reponse;
 use flight\Engine;
 
 final class ProduitControllerV1

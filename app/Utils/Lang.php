@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace app\utils;
+namespace app\Utils;
 
 /**
  * Traductions des libellés : un fichier par langue dans app/lang/ (fr.php,

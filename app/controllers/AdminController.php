@@ -7,8 +7,8 @@ namespace app\controllers;
 use app\models\AuditLog;
 use app\models\Trash;
 use app\models\User;
-use app\utils\AuditLogger;
-use app\utils\Csrf;
+use app\Utils\AuditLogger;
+use app\Utils\Csrf;
 use DomainException;
 use flight\Engine;
 

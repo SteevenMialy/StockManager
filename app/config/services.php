@@ -111,7 +111,7 @@ require_once __DIR__ . $ds . '..' . $ds . 'Utils' . $ds . 'helpers.php';
  * L'URL de l'application sert à construire les liens envoyés : elle vient
  * de la configuration et jamais de l'en-tête Host, qui peut être falsifié.
  **********************************************/
-$app->register('mailer', \app\utils\Mailer::class, [
+$app->register('mailer', \app\Utils\Mailer::class, [
 	$config['mail']['log_file'] ?? __DIR__ . $ds . '..' . $ds . 'log' . $ds . 'mails.log',
 	$config['app']['url'] ?? 'http://localhost:8000',
 ]);

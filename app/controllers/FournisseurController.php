@@ -2,8 +2,8 @@
 
 namespace app\controllers;
 
-use app\utils\AuditLogger;
-use app\utils\Csrf;
+use app\Utils\AuditLogger;
+use app\Utils\Csrf;
 use flight\Engine;
 
 class FournisseurController

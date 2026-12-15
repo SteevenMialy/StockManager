@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\PasswordReset;
-use app\utils\AuditLogger;
-use app\utils\Csrf;
+use app\Utils\AuditLogger;
+use app\Utils\Csrf;
 use flight\Engine;
 
 final class PasswordResetController

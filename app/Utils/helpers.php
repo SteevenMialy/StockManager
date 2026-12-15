@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use app\utils\Lang;
+use app\Utils\Lang;
 
 if (!function_exists('t')) {
     /** Raccourci pour les vues : t('nav.dashboard'). */

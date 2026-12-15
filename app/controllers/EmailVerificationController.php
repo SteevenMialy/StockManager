@@ -6,9 +6,9 @@ namespace app\controllers;
 
 use app\models\EmailVerification;
 use app\models\User;
-use app\utils\AuditLogger;
-use app\utils\Csrf;
-use app\utils\VerificationMailer;
+use app\Utils\AuditLogger;
+use app\Utils\Csrf;
+use app\Utils\VerificationMailer;
 use flight\Engine;
 
 final class EmailVerificationController

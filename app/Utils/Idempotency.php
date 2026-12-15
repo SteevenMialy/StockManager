@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace app\utils;
+namespace app\Utils;
 
 use PDO;
 
