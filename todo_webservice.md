@@ -59,10 +59,10 @@ Points d'attention avant de coder :
 
 ## Partie 0 — Préparation (Ensemble)
 
-- [ ] Régler les modifications non commitées (voir décision ci-dessus), puis `git checkout -b etape-1-webservice` et `git tag v0`.
-- [ ] Vérifier que l'application démarre (`composer start`) et que la page `/produits` s'affiche.
-- [ ] Vérifier que `curl` fonctionne : `curl -i http://localhost:8000/produits` (on attend la redirection de connexion, c'est normal).
-- [ ] Remplir l'en-tête du Suivi (binôme, classe, dépôt Git).
+- [x] Régler les modifications non commitées (voir décision ci-dessus), puis `git checkout -b etape-1-webservice` et `git tag v0`.
+- [x] Vérifier que l'application démarre (`composer start`) et que la page `/produits` s'affiche.
+- [x] Vérifier que `curl` fonctionne : `curl -i http://localhost:8000/produits` (on attend la redirection de connexion, c'est normal).
+- [x] Remplir l'en-tête du Suivi (binôme, classe, dépôt Git).
 
 **Vérification** : la page HTML s'affiche, le tag `v0` existe. → Statut « Fait » dans le Suivi §1.
 
@@ -70,23 +70,23 @@ Points d'attention avant de coder :
 
 Aujourd'hui il n'existe pas de modèle produit : créer `app/models/Product.php` en suivant le pattern des modèles existants (`Category`, `Order` : classe `final`, `PDO` injecté au constructeur — pas les méthodes statiques de l'exemple du sujet).
 
-- [ ] `paginate()` / `count()` : reprendre les requêtes de `ProduitController::index()` (:49-99) — recherche `q`, filtre `categorie`, tri par colonne autorisée, jointure `v_stock_actuel`, `statut` calculé (`Disponible` / `En alerte` / `Rupture`), `WHERE actif = 1 AND deleted_at IS NULL`.
-- [ ] `findById(int $id): ?array` : la requête du détail (`ProduitController.php:134-146`), `null` si absent.
-- [ ] `create(array $data): int`, `update(int $id, array $data): bool` : les `INSERT`/`UPDATE` du formulaire (:292-302), requêtes préparées uniquement.
-- [ ] `delete(int $id): bool` : suppression logique (:345), avec le contrôle « aucun mouvement » (:336-344) — retourne `false` si le produit possède des mouvements.
-- [ ] `valider(array $data, ?int $idExclusion = null): array` : extraire les règles du formulaire (:253-288) — référence obligatoire et **unique** (en excluant l'id en modification), nom obligatoire, prix au format décimal ≥ 0, seuil entier ≥ 0, catégorie existante, longueurs maximales. Retourne les erreurs **par champ**.
-- [ ] Rebrancher `ProduitController` sur le modèle (`index`, `detail`, `form`, `delete`) : le contrôleur ne garde que session, CSRF, flash, redirections et rendu ; plus aucun SQL dedans. La validation du formulaire web appelle `Product::valider()` (les erreurs restent affichées comme avant).
-- [ ] Vérifier que les pages web s'affichent comme avant (liste, détail, création, modification, suppression refusée sur un produit avec mouvements).
+- [x] `paginate()` / `count()` : reprendre les requêtes de `ProduitController::index()` (:49-99) — recherche `q`, filtre `categorie`, tri par colonne autorisée, jointure `v_stock_actuel`, `statut` calculé (`Disponible` / `En alerte` / `Rupture`), `WHERE actif = 1 AND deleted_at IS NULL`.
+- [x] `findById(int $id): ?array` : la requête du détail (`ProduitController.php:134-146`), `null` si absent.
+- [x] `create(array $data): int`, `update(int $id, array $data): bool` : les `INSERT`/`UPDATE` du formulaire (:292-302), requêtes préparées uniquement.
+- [x] `delete(int $id): bool` : suppression logique (:345), avec le contrôle « aucun mouvement » (:336-344) — retourne `false` si le produit possède des mouvements.
+- [x] `valider(array $data, ?int $idExclusion = null): array` : extraire les règles du formulaire (:253-288) — référence obligatoire et **unique** (en excluant l'id en modification), nom obligatoire, prix au format décimal ≥ 0, seuil entier ≥ 0, catégorie existante, longueurs maximales. Retourne les erreurs **par champ**.
+- [x] Rebrancher `ProduitController` sur le modèle (`index`, `detail`, `form`, `delete`) : le contrôleur ne garde que session, CSRF, flash, redirections et rendu ; plus aucun SQL dedans. La validation du formulaire web appelle `Product::valider()` (les erreurs restent affichées comme avant).
+- [x] Vérifier que les pages web s'affichent comme avant (liste, détail, création, modification, suppression refusée sur un produit avec mouvements).
 
 **Commit** : `refactor: extraction du modèle Product`
 
 ## Partie 2 — Première route API v1 : lecture (Steeven, tests Houssena)
 
-- [ ] Ajouter dans `app/config/routes.php` un groupe `/api/v1` (même style que le groupe protégé existant : `AuthMiddleware` + `VerifiedEmailMiddleware` + `SecurityHeadersMiddleware`) avec `GET /produits` et `GET /produits/@id`.
-- [ ] Créer `app/Utils/Reponse.php` (`ok($data, $code = 200)` et `erreur(string $message, int $code)`) pour ne pas répéter `Flight::json()` partout.
-- [ ] Créer `ProduitControllerV1::lister()` (appelle `Product::paginate()` sans pagination imposée : liste complète) et `::lire($id)` (200 ou 404 — le 404 JSON sera finalisé en partie 3).
-- [ ] Créer `ProduitPresenterV1` qui renvoie la ligne telle quelle, et l'appliquer (`array_map`) dès maintenant pour que la v2 n'ait qu'à ajouter son propre présentateur.
-- [ ] Mettre en place l'authentification pour les tests `curl` : le formulaire de connexion exige un token CSRF (`app/views/auth/login.php:26`), donc `tests/v1.sh` commencera par récupérer la page `/login` avec un jar de cookies, extraire `csrf_token`, puis poster les identifiants (comptes démo du README) avant les appels API avec `-b cookies.txt`.
+- [x] Ajouter dans `app/config/routes.php` un groupe `/api/v1` (même style que le groupe protégé existant : `AuthMiddleware` + `VerifiedEmailMiddleware` + `SecurityHeadersMiddleware`) avec `GET /produits` et `GET /produits/@id`.
+- [x] Créer `app/Utils/Reponse.php` (`ok($data, $code = 200)` et `erreur(string $message, int $code)`) pour ne pas répéter `Flight::json()` partout.
+- [x] Créer `ProduitControllerV1::lister()` (appelle `Product::paginate()` sans pagination imposée : liste complète) et `::lire($id)` (200 ou 404 — le 404 JSON sera finalisé en partie 3).
+- [x] Créer `ProduitPresenterV1` qui renvoie la ligne telle quelle, et l'appliquer (`array_map`) dès maintenant pour que la v2 n'ait qu'à ajouter son propre présentateur.
+- [x] Mettre en place l'authentification pour les tests `curl` : le formulaire de connexion exige un token CSRF (`app/views/auth/login.php:26`), donc `tests/v1.sh` commencera par récupérer la page `/login` avec un jar de cookies, extraire `csrf_token`, puis poster les identifiants (comptes démo du README) avant les appels API avec `-b cookies.txt`.
 
 **Vérification** :
 

@@ -44,6 +44,12 @@ final class Category
         return $category ?: null;
     }
 
+    public function activeList(): array
+    {
+        $statement = $this->db->query('SELECT id, nom FROM categorie WHERE actif = 1 AND deleted_at IS NULL ORDER BY nom COLLATE NOCASE');
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function create(string $name, int $active): void
     {
         $statement = $this->db->prepare('INSERT INTO categorie (nom, actif) VALUES (?, ?)');

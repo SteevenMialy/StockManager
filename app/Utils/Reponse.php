@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\utils;
+
+final class Reponse
+{
+    public static function ok($data, int $code = 200): void
+    {
+        \Flight::app()->json($data, $code);
+    }
+
+    public static function erreur(string $message, int $code): void
+    {
+        \Flight::app()->json(['erreur' => $message], $code);
+    }
+}

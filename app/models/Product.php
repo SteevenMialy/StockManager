@@ -20,7 +20,7 @@ final class Product
         }
         $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 
-        $sql = 'SELECT p.id AS id_produit, p.reference, p.nom, p.prix_achat, p.prix_vente, p.seuil_alerte,
+        $sql = 'SELECT p.id AS id_produit, p.reference, p.nom, p.description, p.id_categorie, p.prix_achat, p.prix_vente, p.seuil_alerte, p.created_at,
             c.nom AS categorie, v.stock_actuel,
             CASE WHEN v.stock_actuel <= 0 THEN \'Rupture\'
                  WHEN v.stock_actuel <= p.seuil_alerte THEN \'En alerte\'
@@ -84,10 +84,75 @@ final class Product
 
     public function findById(int $id): ?array
     {
-        $statement = $this->db->prepare('SELECT *, id AS id_produit FROM produit WHERE id = ? AND actif = 1 AND deleted_at IS NULL');
+        $statement = $this->db->prepare(
+            'SELECT p.*, p.id AS id_produit, p.created_at AS date_creation,
+                    c.nom AS categorie, v.stock_actuel,
+                    CASE WHEN v.stock_actuel <= 0 THEN \'Rupture\'
+                         WHEN v.stock_actuel <= p.seuil_alerte THEN \'En alerte\'
+                         ELSE \'Disponible\' END AS statut
+             FROM produit p
+             LEFT JOIN categorie c ON c.id = p.id_categorie
+             LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
+             WHERE p.id = ? AND p.actif = 1 AND p.deleted_at IS NULL'
+        );
         $statement->execute([$id]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
+    }
+
+    public function movementCount(int $id): int
+    {
+        $statement = $this->db->prepare('SELECT COUNT(*) AS n FROM mouvement_stock WHERE id_produit = ?');
+        $statement->execute([$id]);
+        return (int) $statement->fetch()['n'];
+    }
+
+    public function countHistory(int $id, ?int $userId): int
+    {
+        $sql = 'SELECT COUNT(*) FROM mouvement_stock WHERE id_produit = ?';
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND id_utilisateur = ?';
+            $params[] = $userId;
+        }
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+        return (int) $statement->fetchColumn();
+    }
+
+    public function history(int $id, ?int $userId, int $limit, int $offset): array
+    {
+        $sql = 'SELECT ms.id, ms.quantite, ms.prix_unitaire, ms.motif, ms.date_mouvement,
+                       tm.code AS type, tm.libelle, u.nom AS utilisateur
+                FROM mouvement_stock ms
+                JOIN typemouvement tm ON tm.id = ms.id_type_mouvement
+                JOIN utilisateur u ON u.id = ms.id_utilisateur
+                WHERE ms.id_produit = ?';
+        $params = [$id];
+        if ($userId !== null) {
+            $sql .= ' AND ms.id_utilisateur = ?';
+            $params[] = $userId;
+        }
+        $sql .= ' ORDER BY ms.date_mouvement DESC, ms.id DESC LIMIT ? OFFSET ?';
+        $statement = $this->db->prepare($sql);
+        $position = 1;
+        foreach ($params as $param) {
+            $statement->bindValue($position++, $param, PDO::PARAM_INT);
+        }
+        $statement->bindValue($position++, $limit, PDO::PARAM_INT);
+        $statement->bindValue($position, $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function permanentDelete(int $id): bool
+    {
+        if ($this->movementCount($id) > 0) {
+            return false;
+        }
+        $statement = $this->db->prepare('DELETE FROM produit WHERE id = ? AND deleted_at IS NOT NULL');
+        $statement->execute([$id]);
+        return $statement->rowCount() > 0;
     }
 
     public function create(array $data): int

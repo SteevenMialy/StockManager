@@ -1,7 +1,7 @@
 <?php
 
-use app\controllers\ApiExampleController;
 use app\controllers\AdminController;
+use app\controllers\api\v1\ProduitControllerV1;
 use app\controllers\AuthController;
 use app\controllers\CategoryController;
 use app\controllers\DashboardController;
@@ -94,10 +94,12 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/commandes/@id:[0-9]+', [OrderManagementController::class, 'show'])->addMiddleware(ManagerMiddleware::class);
     $router->post('/commandes/@id:[0-9]+/statut', [OrderManagementController::class, 'updateStatus'])->addMiddleware(ManagerMiddleware::class);
 
-    $router->group('/api', function (Router $router): void {
-        $router->get('/users', [ApiExampleController::class, 'getUsers']);
-        $router->get('/users/@id:[0-9]+', [ApiExampleController::class, 'getUser']);
-        $router->post('/users/@id:[0-9]+', [ApiExampleController::class, 'updateUser']);
+    // API REST v1 (lecture) : même modèle que les pages web, sortie JSON.
+    $router->group('/api/v1', function (Router $router) use ($app): void {
+        $produitsV1 = new ProduitControllerV1($app);
+
+        $router->get('/produits', [$produitsV1, 'lister']);
+        $router->get('/produits/@id:[0-9]+', [$produitsV1, 'lire']);
     });
 
     // Gestion des fournisseurs, produits et mouvements de stock.
