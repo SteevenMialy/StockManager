@@ -6,6 +6,7 @@ namespace app\controllers;
 
 use app\models\Order;
 use app\utils\Csrf;
+use app\utils\Idempotency;
 use DomainException;
 use flight\Engine;
 
@@ -119,8 +120,13 @@ final class StoreController
             'adresse' => trim((string) ($data->adresse ?? '')),
         ];
         $errors = [];
+        $userId = (int) $_SESSION['user']['id'];
+        $idempotencyKey = Idempotency::fromRequest($data->{Idempotency::FIELD} ?? null);
         if (!Csrf::isValid($this->csrfToken())) {
             $errors[] = 'La session du formulaire a expiré. Rechargez la page et réessayez.';
+        } elseif ($this->replayOrder($idempotencyKey, $userId)) {
+            // Commande déjà créée par un premier envoi dont la réponse s'est perdue.
+            return;
         }
         if ($values['nom'] === '' || mb_strlen($values['nom']) > 100) {
             $errors[] = 'Le nom de livraison est obligatoire (100 caractères maximum).';
@@ -137,22 +143,47 @@ final class StoreController
             return;
         }
 
+        $message = 'Commande créée. Le paiement se fera à la livraison.';
+        $db = $this->app->db();
         try {
             $orderId = $this->orders->create(
-                (int) $_SESSION['user']['id'],
+                $userId,
                 $values['nom'],
                 $values['telephone'],
                 $values['adresse'],
-                $this->cart()
+                $this->cart(),
+                static function (int $orderId) use ($db, $idempotencyKey, $userId, $message): void {
+                    Idempotency::remember($db, $idempotencyKey, $userId, '/boutique/commander', '/mes-commandes/' . $orderId, $message);
+                }
             );
-        } catch (DomainException $exception) {
+        } catch (\Throwable $exception) {
+            // Deux envois simultanés avec la même clé : le second a été annulé.
+            if ($this->replayOrder($idempotencyKey, $userId)) {
+                return;
+            }
+            if (!$exception instanceof DomainException) {
+                throw $exception;
+            }
             $this->renderCheckout($values, [$exception->getMessage()]);
             return;
         }
 
         unset($_SESSION['cart']);
-        $this->flash('success', 'Commande créée. Le paiement se fera à la livraison.');
+        $this->flash('success', $message);
         $this->app->redirect('/mes-commandes/' . $orderId, 303);
+    }
+
+    /** Redirige vers la commande déjà créée avec cette clé, s'il y en a une. */
+    private function replayOrder(?string $key, int $userId): bool
+    {
+        $previous = Idempotency::previous($this->app->db(), $key, $userId, '/boutique/commander');
+        if ($previous === null) {
+            return false;
+        }
+        unset($_SESSION['cart']);
+        $this->flash('success', $previous['message'] . ' Cette demande avait déjà été reçue : aucune commande en double.');
+        $this->app->redirect($previous['redirect'], 303);
+        return true;
     }
 
     public function myOrders(): void

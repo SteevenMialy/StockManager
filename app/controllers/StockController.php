@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\StockStatus;
 use flight\Engine;
 
 class StockController
@@ -30,16 +31,8 @@ class StockController
 			$statut = 'Tous';
 		}
 
-		$stockQuery = '
-			SELECT p.id AS id_produit, p.reference, p.nom AS nom_produit, c.nom AS categorie,
-			       p.seuil_alerte, COALESCE(v.stock_actuel, 0) AS stock_actuel,
-			       CASE WHEN COALESCE(v.stock_actuel, 0) <= 0 THEN \'Rupture\'
-			            WHEN COALESCE(v.stock_actuel, 0) <= p.seuil_alerte THEN \'En alerte\'
-			            ELSE \'Disponible\' END AS statut
-			FROM produit p
-			LEFT JOIN categorie c ON c.id = p.id_categorie
-			LEFT JOIN v_stock_actuel v ON v.id_produit = p.id
-			WHERE p.actif = 1 AND p.deleted_at IS NULL';
+		// Même définition que les alertes du tableau de bord (voir StockStatus).
+		$stockQuery = StockStatus::QUERY;
 
 		$summary = $db->query(
 			'SELECT COUNT(*) AS tous,

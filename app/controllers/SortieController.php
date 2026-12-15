@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\utils\Csrf;
+use app\utils\Idempotency;
 use flight\Engine;
 
 class SortieController
@@ -49,8 +50,18 @@ class SortieController
 				'quantite' => trim($_POST['quantite'] ?? ''),
 				'motif' => trim($_POST['motif'] ?? 'vente'),
 			];
-			if (!Csrf::isValid(is_string($csrfToken) ? $csrfToken : null)) {
+			$csrfValid = Csrf::isValid(is_string($csrfToken) ? $csrfToken : null);
+			if (!$csrfValid) {
 				$errors[] = 'Le formulaire a expiré. Rechargez la page et réessayez.';
+			}
+			// Nouvel essai d'un envoi déjà enregistré (réponse perdue) : pas de doublon.
+			// Vérifié avant le contrôle du stock, qui a déjà baissé après le premier envoi.
+			$idempotencyKey = Idempotency::fromRequest($_POST[Idempotency::FIELD] ?? null);
+			$previous = $csrfValid ? Idempotency::previous($this->db(), $idempotencyKey, $this->userId(), '/sorties') : null;
+			if ($previous !== null) {
+				$this->flash('success', $previous['message'] . ' Cette demande avait déjà été reçue : rien n’a été retiré en double.');
+				$this->app->redirect($previous['redirect']);
+				return;
 			}
 			if (!array_key_exists($values['motif'], $motifs)) {
 				$values['motif'] = 'vente';
@@ -93,14 +104,24 @@ class SortieController
 							$db->prepare('INSERT INTO mouvement_stock (id_produit, id_type_mouvement, quantite, prix_unitaire, id_fournisseur, motif, date_mouvement, id_utilisateur)
 								VALUES (?, ?, ?, NULL, NULL, ?, CURRENT_TIMESTAMP, ?)')
 								->execute([$productId, $typeId, $q, $values['motif'], $this->userId()]);
+							$message = 'Sortie de stock enregistrée (quantité : ' . $q . ').';
+							Idempotency::remember($db, $idempotencyKey, $this->userId(), '/sorties', '/sorties', $message);
 							$db->commit();
-							$this->flash('success', 'Sortie de stock enregistrée (quantité : ' . $q . ').');
+							$this->flash('success', $message);
 							$this->app->redirect('/sorties');
+							return;
 						}
 					}
 				} catch (\Throwable $e) {
 					if ($db->inTransaction()) {
 						$db->rollBack();
+					}
+					// Deux envois simultanés avec la même clé : le second a été annulé.
+					$previous = Idempotency::previous($db, $idempotencyKey, $this->userId(), '/sorties');
+					if ($previous !== null) {
+						$this->flash('success', $previous['message'] . ' Cette demande avait déjà été reçue : rien n’a été retiré en double.');
+						$this->app->redirect($previous['redirect']);
+						return;
 					}
 					error_log('Stock exit failed: ' . $e->getMessage());
 					$errors[] = 'Impossible d’enregistrer la sortie de stock. Vérifiez les données et réessayez.';

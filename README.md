@@ -29,6 +29,9 @@ Tous les comptes utilisent temporairement le mot de passe `ChangeMe123!`.
 | Administrateur | `admin@stockmanager.local` |
 | Gestionnaire | `manager@stockmanager.local` |
 | Utilisateur | `user@stockmanager.local` |
+| Visiteur (client) | `client@stockmanager.local` |
+
+Les comptes de démonstration ont une adresse e-mail déjà vérifiée. Le client de démonstration a une commande `[DEMO]` confirmée depuis 4 jours, qui apparaît comme « en retard » sur le tableau de bord.
 
 Le visiteur est le rôle attribué aux clients inscrits. La boutique reste consultable sans compte ; un compte visiteur est nécessaire pour commander. Le sélecteur de la page de connexion permet de remplir automatiquement les comptes employés de démonstration.
 
@@ -93,9 +96,43 @@ public/
   assets/          CSS et JavaScript locaux
 ```
 
+## Envoi des e-mails
+
+Les e-mails ne sont pas réellement envoyés : ils sont **simulés** et écrits dans `app/log/mails.log` (fichier ignoré par Git). Pour suivre un lien de réinitialisation ou de vérification, ouvrir ce fichier et copier le lien.
+
+Les liens utilisent l'adresse `app.url` de `app/config/config.php` (par défaut `http://localhost:8000`). Les adresses en `.local` des comptes de démonstration fonctionnent donc sans serveur de messagerie.
+
+## Niveau 3
+
+**Partie 1 : sécurité du compte et traçabilité**
+
+- **Mot de passe oublié** (`/mot-de-passe-oublie`) : jeton aléatoire stocké haché, valable 30 minutes et utilisable une seule fois. Le message est le même pour une adresse connue ou inconnue. Les demandes sont limitées à 3 par adresse et 10 par IP par heure.
+- **Vérification de l'adresse e-mail** : un lien valable 24 heures est envoyé à l'inscription et lors d'un changement d'adresse depuis le profil. Tant que l'adresse n'est pas vérifiée, les actions d'écriture (commander, annuler…) sont bloquées.
+- **Journal des actions sensibles** (`/admin/journal`, administrateur) : connexions réussies ou échouées, mot de passe, e-mail, rôles, suppressions, restaurations et changements de statut. La liste est paginée, filtrable par action, utilisateur et date. Aucun mot de passe ni jeton n'y est écrit.
+- **Historique des statuts de commande** : chaque changement (ancien statut → nouveau statut, auteur, date) est affiché dans le détail de la commande. Les transitions autorisées sont contrôlées côté serveur (`Order::TRANSITIONS`).
+
+**Partie 2 : confort et robustesse**
+
+- **Corbeille** (`/admin/corbeille`, administrateur) : catégories, produits et fournisseurs supprimés, avec un filtre par type, la pagination et l'auteur de la suppression. On peut restaurer un élément ou le supprimer définitivement si aucune donnée n'y est liée. Un produit ne peut pas être restauré tant que sa catégorie est dans la corbeille.
+- **Alertes du tableau de bord** : rupture, stock sous le seuil propre à chaque produit et commandes en retard, avec des liens vers les listes filtrées (`/stock?statut=…`, `/commandes?retard=1`).
+- **Préférences** (profil) : langue de l'interface (français ou anglais) et notifications par e-mail du suivi des commandes, conservées en base.
+- **Perte de connexion** : un bandeau s'affiche hors ligne. Les formulaires d'entrée, de sortie, de commande et de changement de statut sont envoyés sans recharger la page ; en cas de coupure, la saisie est conservée et un bouton « Réessayer » apparaît. Une clé d'idempotence (table `requete_traitee`) empêche tout doublon lors d'un nouvel essai.
+
+## Base de données
+
+Les scripts de référence sont dans `database/` :
+
+- `database/schema.sql` : schéma SQLite complet, y compris les tables du niveau 3 ;
+- `database/seed.sql` : jeu de données minimal en SQL ;
+- `database/init.php` puis `database/seed.php` : création de la base et jeu de démonstration complet (mouvements, commande en retard). Les deux scripts peuvent être relancés.
+
+Les fichiers `schema.sql` et `seed.sql` à la racine sont l'ancienne version MySQL de la phase 0 : ils ne sont plus utilisés.
+
 ## Périmètre restant
 
-La réinitialisation du mot de passe reste à confirmer selon la répartition du binôme. Les routes de gestion du stock sont disponibles après connexion et apparaissent selon le rôle.
+- Le test de la perte de connexion dans le navigateur (outils de développement, mode « Hors ligne ») reste à faire en démonstration. La partie serveur (aucun doublon) est testée.
+- Les anciens fichiers MySQL à la racine (`schema.sql`, `seed.sql`) pourraient être supprimés.
+- Pas de tests automatisés : les parcours ont été vérifiés à la main et avec des requêtes `curl`.
 
 ## Sécurité
 

@@ -14,7 +14,7 @@ $isActive = static function (string $path) use ($currentPath): string {
 $cspNonce = \Flight::get('csp_nonce');
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= $escape(\app\utils\Lang::current()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,7 +41,7 @@ $cspNonce = \Flight::get('csp_nonce');
                     <li class="nav-item">
                         <form method="post" action="/logout">
                             <input type="hidden" name="csrf_token" value="<?= $escape(\app\utils\Csrf::token()) ?>">
-                            <button class="btn btn-outline-secondary btn-sm mt-1" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Déconnexion</button>
+                            <button class="btn btn-outline-secondary btn-sm mt-1" type="submit"><i class="bi bi-box-arrow-right me-1"></i><?= $escape(t('nav.logout')) ?></button>
                         </form>
                     </li>
                 <?php endif; ?>
@@ -53,31 +53,32 @@ $cspNonce = \Flight::get('csp_nonce');
             <a href="/" class="brand-link"><i class="bi bi-box-seam me-2"></i><span class="brand-text fw-light">StockManager</span></a>
         </div>
         <div class="sidebar-wrapper">
-            <nav class="mt-2" aria-label="Navigation principale">
+            <nav class="mt-2" aria-label="<?= $escape(t('nav.main')) ?>">
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
                     <?php if ($isVisitor): ?>
-                        <li class="nav-item"><a href="/boutique" class="nav-link<?= $isActive('/boutique') ?>"><i class="nav-icon bi bi-shop"></i><p>Boutique</p></a></li>
-                        <li class="nav-item"><a href="/mes-commandes" class="nav-link<?= $isActive('/mes-commandes') ?>"><i class="nav-icon bi bi-receipt"></i><p>Mes commandes</p></a></li>
+                        <li class="nav-item"><a href="/boutique" class="nav-link<?= $isActive('/boutique') ?>"><i class="nav-icon bi bi-shop"></i><p><?= $escape(t('nav.shop')) ?></p></a></li>
+                        <li class="nav-item"><a href="/mes-commandes" class="nav-link<?= $isActive('/mes-commandes') ?>"><i class="nav-icon bi bi-receipt"></i><p><?= $escape(t('nav.my_orders')) ?></p></a></li>
                     <?php else: ?>
-                        <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p>Tableau de bord</p></a></li>
-                        <li class="nav-item"><a href="/fournisseurs" class="nav-link<?= $isActive('/fournisseurs') ?>"><i class="nav-icon bi bi-truck"></i><p>Fournisseurs</p></a></li>
-                        <li class="nav-item"><a href="/produits" class="nav-link<?= $isActive('/produits') ?>"><i class="nav-icon bi bi-box-seam"></i><p>Produits</p></a></li>
+                        <li class="nav-item"><a href="/" class="nav-link<?= $isActive('/') ?>"><i class="nav-icon bi bi-speedometer2"></i><p><?= $escape(t('nav.dashboard')) ?></p></a></li>
+                        <li class="nav-item"><a href="/fournisseurs" class="nav-link<?= $isActive('/fournisseurs') ?>"><i class="nav-icon bi bi-truck"></i><p><?= $escape(t('nav.suppliers')) ?></p></a></li>
+                        <li class="nav-item"><a href="/produits" class="nav-link<?= $isActive('/produits') ?>"><i class="nav-icon bi bi-box-seam"></i><p><?= $escape(t('nav.products')) ?></p></a></li>
                         <?php if ($canManageStock): ?>
-                            <li class="nav-item"><a href="/entrees" class="nav-link<?= $isActive('/entrees') ?>"><i class="nav-icon bi bi-box-arrow-in-down"></i><p>Entrées de stock</p></a></li>
+                            <li class="nav-item"><a href="/entrees" class="nav-link<?= $isActive('/entrees') ?>"><i class="nav-icon bi bi-box-arrow-in-down"></i><p><?= $escape(t('nav.stock_in')) ?></p></a></li>
                         <?php endif; ?>
-                        <li class="nav-item"><a href="/sorties" class="nav-link<?= $isActive('/sorties') ?>"><i class="nav-icon bi bi-box-arrow-up"></i><p>Sorties de stock</p></a></li>
-                        <li class="nav-item"><a href="/stock" class="nav-link<?= $isActive('/stock') ?>"><i class="nav-icon bi bi-clipboard-data"></i><p>État du stock</p></a></li>
-                        <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p>Catégories</p></a></li>
-                        <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p>Mouvements</p></a></li>
+                        <li class="nav-item"><a href="/sorties" class="nav-link<?= $isActive('/sorties') ?>"><i class="nav-icon bi bi-box-arrow-up"></i><p><?= $escape(t('nav.stock_out')) ?></p></a></li>
+                        <li class="nav-item"><a href="/stock" class="nav-link<?= $isActive('/stock') ?>"><i class="nav-icon bi bi-clipboard-data"></i><p><?= $escape(t('nav.stock')) ?></p></a></li>
+                        <li class="nav-item"><a href="/categories" class="nav-link<?= $isActive('/categories') ?>"><i class="nav-icon bi bi-tags"></i><p><?= $escape(t('nav.categories')) ?></p></a></li>
+                        <li class="nav-item"><a href="/mouvements" class="nav-link<?= $isActive('/mouvements') ?>"><i class="nav-icon bi bi-arrow-left-right"></i><p><?= $escape(t('nav.movements')) ?></p></a></li>
                         <?php if ($canManageStock): ?>
-                            <li class="nav-item"><a href="/commandes" class="nav-link<?= $isActive('/commandes') ?>"><i class="nav-icon bi bi-bag-check"></i><p>Commandes</p></a></li>
+                            <li class="nav-item"><a href="/commandes" class="nav-link<?= $isActive('/commandes') ?>"><i class="nav-icon bi bi-bag-check"></i><p><?= $escape(t('nav.orders')) ?></p></a></li>
                         <?php endif; ?>
                         <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
-                            <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p>Administration</p></a></li>
-                            <li class="nav-item"><a href="/admin/corbeille" class="nav-link<?= $isActive('/admin/corbeille') ?>"><i class="nav-icon bi bi-trash3"></i><p>Corbeille</p></a></li>
+                            <li class="nav-item"><a href="/admin" class="nav-link<?= $isActive('/admin') ?>"><i class="nav-icon bi bi-shield-lock"></i><p><?= $escape(t('nav.admin')) ?></p></a></li>
+                            <li class="nav-item"><a href="/admin/corbeille" class="nav-link<?= $isActive('/admin/corbeille') ?>"><i class="nav-icon bi bi-trash3"></i><p><?= $escape(t('nav.trash')) ?></p></a></li>
+                            <li class="nav-item"><a href="/admin/journal" class="nav-link<?= $isActive('/admin/journal') ?>"><i class="nav-icon bi bi-journal-text"></i><p><?= $escape(t('nav.journal')) ?></p></a></li>
                         <?php endif; ?>
                     <?php endif; ?>
-                    <li class="nav-item"><a href="/profil" class="nav-link<?= $isActive('/profil') ?>"><i class="nav-icon bi bi-person-circle"></i><p>Mon profil</p></a></li>
+                    <li class="nav-item"><a href="/profil" class="nav-link<?= $isActive('/profil') ?>"><i class="nav-icon bi bi-person-circle"></i><p><?= $escape(t('nav.profile')) ?></p></a></li>
                 </ul>
             </nav>
         </div>
@@ -85,7 +86,7 @@ $cspNonce = \Flight::get('csp_nonce');
     <main class="app-main">
         <div class="app-content-header">
             <div class="container-fluid">
-                <div class="row"><div class="col-sm-6"><h3 class="mb-0"><?= $escape((string) $pageTitle) ?></h3></div><div class="col-sm-6"><ol class="breadcrumb float-sm-end"><?php if ($showHomeBreadcrumb): ?><li class="breadcrumb-item"><a href="/">Accueil</a></li><?php endif; ?><?php foreach ($breadcrumbs as $item): ?><?php if (!empty($item['url'])): ?><li class="breadcrumb-item"><a href="<?= $escape((string) $item['url']) ?>"><?= $escape((string) ($item['label'] ?? '')) ?></a></li><?php else: ?><li class="breadcrumb-item active" aria-current="page"><?= $escape((string) ($item['label'] ?? '')) ?></li><?php endif; ?><?php endforeach; ?></ol></div></div>
+                <div class="row"><div class="col-sm-6"><h3 class="mb-0"><?= $escape((string) $pageTitle) ?></h3></div><div class="col-sm-6"><ol class="breadcrumb float-sm-end"><?php if ($showHomeBreadcrumb): ?><li class="breadcrumb-item"><a href="/"><?= $escape(t('nav.home')) ?></a></li><?php endif; ?><?php foreach ($breadcrumbs as $item): ?><?php if (!empty($item['url'])): ?><li class="breadcrumb-item"><a href="<?= $escape((string) $item['url']) ?>"><?= $escape((string) ($item['label'] ?? '')) ?></a></li><?php else: ?><li class="breadcrumb-item active" aria-current="page"><?= $escape((string) ($item['label'] ?? '')) ?></li><?php endif; ?><?php endforeach; ?></ol></div></div>
             </div>
         </div>
         <div class="app-content"><div class="container-fluid">

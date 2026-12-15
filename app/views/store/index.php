@@ -50,6 +50,7 @@ $pageUrl = static fn(int $number): string => '/boutique?' . http_build_query(arr
         </form>
     </div>
     <?php if ($flash !== null): ?><div class="alert alert-<?= ($flash['type'] ?? '') === 'success' ? 'success' : 'danger' ?>" role="status"><?= $escape((string) ($flash['message'] ?? '')) ?></div><?php endif; ?>
+    <?php if ($user !== null && ($user['email_verified'] ?? true) === false): ?><div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle me-1"></i>Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail pour pouvoir passer commande. <a href="/profil#adresse-email">Renvoyer le lien</a></div><?php endif; ?>
     <?php if ($cartIsStale): ?><div class="alert alert-warning" role="status">Un ou plusieurs articles du panier ne sont plus disponibles. Vérifiez le panier avant de commander.</div><?php endif; ?>
     <div class="row g-4">
         <section class="col-lg-8" aria-label="Produits disponibles">
