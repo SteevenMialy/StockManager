@@ -101,6 +101,9 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
 
         $router->get('/produits', [$produitsV1, 'lister']);
         $router->get('/produits/@id:[0-9]+', [$produitsV1, 'lire']);
+        $router->post('/produits', [$produitsV1, 'creer'])->addMiddleware(ManagerMiddleware::class);
+        $router->put('/produits/@id:[0-9]+', [$produitsV1, 'modifier'])->addMiddleware(ManagerMiddleware::class);
+        $router->delete('/produits/@id:[0-9]+', [$produitsV1, 'supprimer'])->addMiddleware(AdminMiddleware::class);
     });
 
     // Gestion des fournisseurs, produits et mouvements de stock.
