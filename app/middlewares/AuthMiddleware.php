@@ -83,7 +83,12 @@ final class AuthMiddleware
      */
     private function denyApi(string $message, int $code): void
     {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $isV2 = $path === '/api/v2' || strpos($path, '/api/v2/') === 0;
+        $payload = $isV2
+            ? ['erreur' => ['code' => $code === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', 'message' => $message]]
+            : ['erreur' => $message];
         $this->app->response()->header('Content-Type', 'application/json');
-        $this->app->halt($code, json_encode(['erreur' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true);
+        $this->app->halt($code, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true);
     }
 }

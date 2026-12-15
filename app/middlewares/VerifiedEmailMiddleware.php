@@ -53,8 +53,13 @@ final class VerifiedEmailMiddleware
         }
 
         if ($path === '/api' || strpos($path, '/api/') === 0) {
+            $message = 'Confirmez d\'abord votre adresse e-mail avec le lien reçu.';
+            $isV2 = $path === '/api/v2' || strpos($path, '/api/v2/') === 0;
+            $payload = $isV2
+                ? ['erreur' => ['code' => 'FORBIDDEN', 'message' => $message]]
+                : ['erreur' => $message];
             $this->app->response()->header('Content-Type', 'application/json');
-            $this->app->halt(403, json_encode(['erreur' => 'Confirmez d\'abord votre adresse e-mail avec le lien reçu.'], JSON_UNESCAPED_UNICODE), true);
+            $this->app->halt(403, json_encode($payload, JSON_UNESCAPED_UNICODE), true);
             return false;
         }
 

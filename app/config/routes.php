@@ -2,6 +2,7 @@
 
 use app\controllers\AdminController;
 use app\controllers\api\v1\ProduitControllerV1;
+use app\controllers\api\v2\ProduitControllerV2;
 use app\controllers\AuthController;
 use app\controllers\CategoryController;
 use app\controllers\DashboardController;
@@ -107,6 +108,17 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
         $router->delete('/produits/@id:[0-9]+', [$produitsV1, 'supprimer'])->addMiddleware(AdminMiddleware::class);
     });
 
+    // API REST v2 : même modèle, format de sortie différent (voir ProduitPresenterV2).
+    $router->group('/api/v2', function (Router $router) use ($app): void {
+        $produitsV2 = new ProduitControllerV2($app);
+
+        $router->get('/produits', [$produitsV2, 'lister']);
+        $router->post('/produits', [$produitsV2, 'creer'])->addMiddleware(ManagerMiddleware::class);
+        $router->get('/produits/@id:[0-9]+', [$produitsV2, 'lire']);
+        $router->put('/produits/@id:[0-9]+', [$produitsV2, 'modifier'])->addMiddleware(ManagerMiddleware::class);
+        $router->delete('/produits/@id:[0-9]+', [$produitsV2, 'supprimer'])->addMiddleware(AdminMiddleware::class);
+    });
+
     // Gestion des fournisseurs, produits et mouvements de stock.
     $router->get('/fournisseurs', [$fournisseur, 'index']);
     $router->get('/fournisseurs/ajouter', [$fournisseur, 'form'])->addMiddleware(ManagerMiddleware::class);
@@ -137,6 +149,10 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
 
 $app->map('notFound', function () use ($app): void {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    if ($path === '/api/v2' || strpos($path, '/api/v2/') === 0) {
+        Reponse::erreurStructuree('NOT_FOUND', 'Route introuvable', 404);
+        return;
+    }
     if ($path === '/api' || strpos($path, '/api/') === 0) {
         Reponse::erreur('Route introuvable', 404);
         return;
@@ -152,6 +168,10 @@ $app->map('notFound', function () use ($app): void {
 $app->map('methodNotFound', function ($route) use ($app): void {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     $app->response()->setHeader('Allow', implode(', ', $route->methods));
+    if ($path === '/api/v2' || strpos($path, '/api/v2/') === 0) {
+        Reponse::erreurStructuree('METHOD_NOT_ALLOWED', 'Méthode non autorisée', 405);
+        return;
+    }
     if ($path === '/api' || strpos($path, '/api/') === 0) {
         Reponse::erreur('Méthode non autorisée', 405);
         return;

@@ -15,4 +15,13 @@ final class Reponse
     {
         \Flight::app()->json(['erreur' => $message], $code);
     }
+
+    public static function erreurStructuree(string $code, string $message, int $status, array $champs = []): void
+    {
+        $erreur = ['code' => $code, 'message' => $message];
+        if ($champs !== []) {
+            $erreur['champs'] = $champs;
+        }
+        \Flight::app()->json(['erreur' => $erreur], $status);
+    }
 }

@@ -21,8 +21,12 @@ final class ManagerMiddleware
 
         if (!in_array($_SESSION['user']['role'] ?? null, ['admin', 'gestionnaire'], true)) {
             if ($this->isApiRequest()) {
+                $message = 'Cette action est réservée aux gestionnaires et aux administrateurs.';
+                $payload = $this->isApiV2Request()
+                    ? ['erreur' => ['code' => 'FORBIDDEN', 'message' => $message]]
+                    : ['erreur' => $message];
                 $this->app->response()->header('Content-Type', 'application/json');
-                $this->app->halt(403, json_encode(['erreur' => 'Cette action est réservée aux gestionnaires et aux administrateurs.'], JSON_UNESCAPED_UNICODE), true);
+                $this->app->halt(403, json_encode($payload, JSON_UNESCAPED_UNICODE), true);
             }
             $this->app->response()->status(403);
             $this->app->render('access/forbidden', [
@@ -38,5 +42,11 @@ final class ManagerMiddleware
     {
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
         return $path === '/api' || strpos($path, '/api/') === 0;
+    }
+
+    private function isApiV2Request(): bool
+    {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        return $path === '/api/v2' || strpos($path, '/api/v2/') === 0;
     }
 }
