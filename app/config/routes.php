@@ -18,6 +18,7 @@ use app\controllers\SortieController;
 use app\controllers\StoreController;
 use app\controllers\StockController;
 use app\middlewares\AdminMiddleware;
+use app\middlewares\DeprecationMiddleware;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\ManagerMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
