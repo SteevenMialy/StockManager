@@ -21,8 +21,15 @@ final class AuthMiddleware
 
     public function before(array $params): bool
     {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $isApi = $path === '/api' || strpos($path, '/api/') === 0;
+
         $sessionUser = $_SESSION['user'] ?? null;
         if (!is_array($sessionUser) || !isset($sessionUser['id'])) {
+            if ($isApi) {
+                $this->denyApi('Authentification requise', 401);
+                return false;
+            }
             $this->app->redirect('/login', 303);
             return false;
         }
@@ -30,6 +37,10 @@ final class AuthMiddleware
         $user = $this->users->findSessionById((int) $sessionUser['id']);
         if ($user === null || (int) $user['actif'] !== 1) {
             unset($_SESSION['user']);
+            if ($isApi) {
+                $this->denyApi('Authentification requise', 401);
+                return false;
+            }
             $this->app->redirect('/login', 303);
             return false;
         }
@@ -48,17 +59,31 @@ final class AuthMiddleware
         $_SESSION['user']['notifications'] = $preferences['notifications'];
 
         if ($user['role'] === 'visiteur') {
-            $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
             $visitorPaths = ['/profil', '/logout', '/mes-commandes', '/boutique/commander', '/verifier-email/renvoyer'];
             $isVisitorPath = in_array($path, $visitorPaths, true)
                 || strpos($path, '/mes-commandes/') === 0
                 || strpos($path, '/profil/') === 0;
             if (!$isVisitorPath) {
+                if ($isApi) {
+                    $this->denyApi('Accès réservé aux employés connectés', 403);
+                    return false;
+                }
                 $this->app->redirect('/boutique', 303);
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Refus d'accès à l'API en JSON. Un middleware qui retourne simplement
+     * false force un 403 « Forbidden » générique dans FlightPHP : halt()
+     * permet d'imposer le statut et le corps voulus, puis arrête le script.
+     */
+    private function denyApi(string $message, int $code): void
+    {
+        $this->app->response()->header('Content-Type', 'application/json');
+        $this->app->halt($code, json_encode(['erreur' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true);
     }
 }
