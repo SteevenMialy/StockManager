@@ -31,5 +31,17 @@ echo "== GET /api/v1/produits/$ID =="
 curl -s -b "$JAR" -i "$BASE/api/v1/produits/$ID" | head -n 15
 
 echo
-echo "== GET /api/v1/produits/99999 (404 JSON attendu a partir de la partie 3) =="
+echo "== GET /api/v1/produits/99999 (404 JSON) =="
 curl -s -b "$JAR" -i "$BASE/api/v1/produits/99999" | head -n 12
+
+echo
+echo "== GET /api/v1/inconnu (404 JSON, route introuvable) =="
+curl -s -b "$JAR" -i "$BASE/api/v1/inconnu" | head -n 12
+
+echo
+echo "== GET /api/v9/produits (404 JSON, version inexistante) =="
+curl -s -b "$JAR" -i "$BASE/api/v9/produits" | head -n 12
+
+echo
+echo "== GET /api/v1/produits SANS session (401 JSON) =="
+curl -s -i "$BASE/api/v1/produits" | head -n 14

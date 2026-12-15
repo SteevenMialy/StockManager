@@ -103,9 +103,9 @@ Contrôler : statut `200`, `Content-Type: application/json`, corps JSON valide.
 
 ## Partie 3 — Codes HTTP et erreurs JSON (Steeven)
 
-- [ ] Compléter `lire()` : identifiant inexistant → `404` avec un corps JSON via `Reponse::erreur()`.
-- [ ] Adapter le gestionnaire 404 (`app/config/routes.php:131-134`, aujourd'hui HTML uniquement) : si l'URL commence par `/api`, répondre en JSON `404 { "erreur": "Route introuvable" }`, sinon garder la page HTML existante. Couvre aussi `/api/v9/produits` (partie 8).
-- [ ] Si le temps le permet : sans session sur une route `/api`, renvoyer `401` en JSON au lieu de la redirection HTML vers `/login` (touche `AuthMiddleware.php:25-28`).
+- [x] Compléter `lire()` : identifiant inexistant → `404` avec un corps JSON via `Reponse::erreur()`.
+- [x] Adapter le gestionnaire 404 (`app/config/routes.php:131-134`, aujourd'hui HTML uniquement) : si l'URL commence par `/api`, répondre en JSON `404 { "erreur": "Route introuvable" }`, sinon garder la page HTML existante. Couvre aussi `/api/v9/produits` (partie 8).
+- [x] Si le temps le permet : sans session sur une route `/api`, renvoyer `401` en JSON au lieu de la redirection HTML vers `/login` (touche `AuthMiddleware.php:25-28`).
 
 **Vérification** :
 

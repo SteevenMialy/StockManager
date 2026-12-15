@@ -21,6 +21,7 @@ use app\middlewares\AuthMiddleware;
 use app\middlewares\ManagerMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\VerifiedEmailMiddleware;
+use app\utils\Reponse;
 use flight\Engine;
 use flight\net\Router;
 
@@ -130,7 +131,26 @@ $router->group('', function (Router $router) use ($app, $auth, $fournisseur, $pr
     $router->get('/stock', [$stock, 'index']);
 }, [AuthMiddleware::class, VerifiedEmailMiddleware::class], [SecurityHeadersMiddleware::class]);
 
-$app->map('flight.notFoundHandler', function () use ($app): void {
-    $app->response()->status(404);
+$app->map('notFound', function () use ($app): void {
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    if ($path === '/api' || strpos($path, '/api/') === 0) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+    // Le rendu echo directement sa sortie : hors exécution de route, Flight
+    // n'active pas sa temporisation, l'en-tête 404 doit donc être posé après
+    // capture du HTML et écriture dans le corps de la réponse.
+    ob_start();
     $app->render('errors/404', ['pageTitle' => 'Page introuvable']);
+    $app->response()->clearBody()->status(404)->write((string) ob_get_clean());
+});
+
+$app->map('methodNotFound', function ($route) use ($app): void {
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $app->response()->setHeader('Allow', implode(', ', $route->methods));
+    if ($path === '/api' || strpos($path, '/api/') === 0) {
+        Reponse::erreur('Méthode non autorisée', 405);
+        return;
+    }
+    $app->halt(405, 'Method Not Allowed. Allowed Methods are: ' . implode(', ', $route->methods));
 });
