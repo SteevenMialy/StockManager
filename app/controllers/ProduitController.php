@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\Product;
 use app\utils\AuditLogger;
 use app\utils\Csrf;
 use flight\Engine;
@@ -10,7 +11,12 @@ class ProduitController
 {
 	private const HISTORY_PER_PAGE = 15;
 
-	public function __construct(protected Engine $app) {}
+	private Product $products;
+
+	public function __construct(protected Engine $app)
+	{
+		$this->products = new Product($app->db());
+	}
 
 	private function db()
 	{

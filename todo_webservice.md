@@ -48,9 +48,12 @@ Points d'attention avant de coder :
 - [ ] **Authentification de l'API** : les routes web sont protégées par `AuthMiddleware` (redirection HTML vers `/login`). Décision retenue : API sous session, mêmes rôles que le web — `GET` : tout employé connecté, `POST`/`PUT` : `gestionnaire` ou `admin` (`ManagerMiddleware`), `DELETE` : `admin` uniquement (comme la suppression web). Les tests `curl` devront donc passer par un cookie de session (voir partie 2) — c'est aussi ce qui rend l'accès direct sans session testable.
 - [ ] **DELETE = suppression logique** : côté web, supprimer un produit pose `deleted_at` et `actif = 0`, et est bloqué s'il possède des mouvements (`ProduitController.php:336-352`). L'API réutilise exactement cette règle : `DELETE` réussi → `204`, produit avec mouvements → `409` en JSON (extension assumée du tableau des codes du sujet, à noter dans le Suivi).
 - [ ] Supprimer l'exemple du squelette FlightPHP (`/api/users`, `ApiExampleController`, routes `app/config/routes.php:97-101`) remplacé par la vraie API.
+<<<<<<< HEAD
 - [ ] **Périmètre du TP = produits uniquement.** Le sujet demande une seule ressource principale (« Remplacez-la par la ressource principale de votre application ») : c'est sur elle que sont contrôlés le modèle partagé, les codes HTTP et les deux versions. Les autres entités ne sont **pas** exposées en API dans ce TP :
   - déjà modélisées, rien à changer : utilisateurs (`User`), catégories (`Category`), commandes (`Order`), historique des mouvements (`Movement`), dashboard (`Dashboard`), journal/corbeille/reset/vérification (modèles du niveau 3) ;
   - encore en SQL dans les contrôleurs, **hors TP** (à noter comme dette technique dans le Suivi §6/§9) : fournisseurs (`FournisseurController`), écriture des entrées/sorties (`EntreeController:143`, `SortieController:104`), état du stock (`StockController`, même si le statut partagé existe déjà dans `StockStatus`). L'extension facultative (partie 10) prévoit de créer ces modèles sans les exposer en API.
+=======
+>>>>>>> 24f283d9d8a06d8d9e82ba35767956119fbdfb55
 
 ---
 
@@ -231,7 +234,10 @@ Rédiger `docs/API.md` (dossier à créer à la racine) avec :
 - [ ] Négociation par en-tête `Accept` en plus de l'URL.
 - [ ] `tests/v2.sh` complet (même couverture que `v1.sh`, y compris pagination/filtre/erreurs structurées).
 - [ ] Documentation OpenAPI minimale (`openapi.yaml`) + Swagger UI.
+<<<<<<< HEAD
 - [ ] Modèles `Supplier` (fournisseurs) et méthodes d'écriture entrée/sortie dans `Movement`, sur le même pattern que `Product` — sans nouvelle API : c'est la « chose à améliorer si vous aviez deux heures de plus » à citer dans le bilan du Suivi (§9).
+=======
+>>>>>>> 24f283d9d8a06d8d9e82ba35767956119fbdfb55
 
 ## Finalisation (Ensemble)
 
