@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace app\models;
 
-use app\utils\AuditLogger;
+use app\Utils\AuditLogger;
 use DateTimeImmutable;
 use PDO;
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\Order;
-use app\utils\Csrf;
-use app\utils\Idempotency;
+use app\Utils\Csrf;
+use app\Utils\Idempotency;
 use DomainException;
 use flight\Engine;
 

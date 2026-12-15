@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace app\models;
 
-use app\utils\Lang;
+use app\Utils\Lang;
 use PDO;
 
 final class UserPreference

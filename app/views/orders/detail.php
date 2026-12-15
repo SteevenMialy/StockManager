@@ -24,7 +24,7 @@ require __DIR__ . '/../partials/admin_shell_start.php';
             <p><span class="badge text-bg-primary"><?= $escape($statusLabels[$order['statut']] ?? (string) $order['statut']) ?></span></p>
             <?php if (($nextStatuses[$order['statut']] ?? []) !== []): ?>
                 <form method="post" action="/commandes/<?= (int) $order['id'] ?>/statut" data-resilient>
-                    <input type="hidden" name="csrf_token" value="<?= $escape((string) $csrf_token) ?>"><?= \app\utils\Idempotency::field() ?>
+                    <input type="hidden" name="csrf_token" value="<?= $escape((string) $csrf_token) ?>"><?= \app\Utils\Idempotency::field() ?>
                     <label class="form-label" for="statut">Prochaine étape</label>
                     <select class="form-select mb-3" id="statut" name="statut" required><?php foreach ($nextStatuses[$order['statut']] as $nextStatus): ?><option value="<?= $escape($nextStatus) ?>"><?= $escape($statusLabels[$nextStatus]) ?></option><?php endforeach; ?></select>
                     <button class="btn btn-primary w-100" type="submit">Mettre à jour</button>

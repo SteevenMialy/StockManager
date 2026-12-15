@@ -14,7 +14,7 @@ $isActive = static function (string $path) use ($currentPath): string {
 $cspNonce = \Flight::get('csp_nonce');
 ?>
 <!doctype html>
-<html lang="<?= $escape(\app\utils\Lang::current()) ?>">
+<html lang="<?= $escape(\app\Utils\Lang::current()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,7 +40,7 @@ $cspNonce = \Flight::get('csp_nonce');
                     </li>
                     <li class="nav-item">
                         <form method="post" action="/logout">
-                            <input type="hidden" name="csrf_token" value="<?= $escape(\app\utils\Csrf::token()) ?>">
+                            <input type="hidden" name="csrf_token" value="<?= $escape(\app\Utils\Csrf::token()) ?>">
                             <button class="btn btn-outline-secondary btn-sm mt-1" type="submit"><i class="bi bi-box-arrow-right me-1"></i><?= $escape(t('nav.logout')) ?></button>
                         </form>
                     </li>

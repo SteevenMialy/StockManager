@@ -38,7 +38,7 @@ require __DIR__ . '/../partials/admin_shell_start.php';
             <input type="hidden" name="csrf_token" value="<?= $escape((string) $csrf_token) ?>">
             <div class="mb-3"><label class="form-label" for="langue"><?= $escape(t('prefs.language')) ?></label>
                 <select class="form-select" id="langue" name="langue">
-                    <?php foreach (\app\utils\Lang::SUPPORTED as $code => $label): ?>
+                    <?php foreach (\app\Utils\Lang::SUPPORTED as $code => $label): ?>
                         <option value="<?= $escape($code) ?>" lang="<?= $escape($code) ?>"<?= $preferences['langue'] === $code ? ' selected' : '' ?>><?= $escape($label) ?></option>
                     <?php endforeach; ?>
                 </select>

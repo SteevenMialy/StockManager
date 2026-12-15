@@ -15,7 +15,7 @@ $isActive = static function (string $path) use ($currentPath): string {
         <?php endif; ?>
         <span>Connecté : <?= htmlspecialchars((string) $currentUser['nom'], ENT_QUOTES, 'UTF-8') ?></span>
         <form class="d-inline" method="post" action="/logout">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\app\utils\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\app\Utils\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
             <button type="submit">Se déconnecter</button>
         </form>
     <?php else: ?>

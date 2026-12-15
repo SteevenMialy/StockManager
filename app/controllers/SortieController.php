@@ -2,8 +2,8 @@
 
 namespace app\controllers;
 
-use app\utils\Csrf;
-use app\utils\Idempotency;
+use app\Utils\Csrf;
+use app\Utils\Idempotency;
 use flight\Engine;
 
 class SortieController
