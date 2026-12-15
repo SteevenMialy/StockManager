@@ -11,9 +11,13 @@ final class Reponse
         \Flight::app()->json($data, $code);
     }
 
-    public static function erreur(string $message, int $code): void
+    public static function erreur($message, int $code): void
     {
-        \Flight::app()->json(['erreur' => $message], $code);
+        if (is_array($message)) {
+            \Flight::app()->json(['erreur' => $message], $code);
+        } else {
+            \Flight::app()->json(['erreur' => $message], $code);
+        }
     }
 
     public static function erreurStructuree(string $code, string $message, int $status, array $champs = []): void

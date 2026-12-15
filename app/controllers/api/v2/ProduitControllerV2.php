@@ -20,111 +20,102 @@ final class ProduitControllerV2
     public function lister(): void
     {
         $page = max(1, (int) ($_GET['page'] ?? 1));
-        $limite = (int) ($_GET['limite'] ?? 10);
-        if ($limite < 1) {
-            $limite = 10;
-        }
-        if ($limite > 100) {
-            $limite = 100;
-        }
-        $categorie = max(0, (int) ($_GET['categorie'] ?? 0));
-
+        $limite = min(100, max(1, (int) ($_GET['limite'] ?? 10)));
+        $categorie = (int) ($_GET['categorie'] ?? 0);
+        $offset = ($page - 1) * $limite;
         $total = $this->products->count('', $categorie);
-        $rows = $total > 0
-            ? $this->products->paginate('', $categorie, 'nom', 'ASC', $limite, ($page - 1) * $limite)
-            : [];
-        Reponse::ok(ProduitPresenterV2::liste($rows, $page, $limite, $total));
+        $rows = $total > 0 ? $this->products->paginate('', $categorie, 'nom', 'ASC', $limite, $offset) : [];
+        Reponse::ok([
+            'data' => array_map([ProduitPresenterV2::class, 'presenter'], $rows),
+            'meta' => ['page' => $page, 'limite' => $limite, 'total' => $total],
+        ]);
     }
 
     public function lire(string $id): void
     {
         $produit = $this->products->findById((int) $id);
         if ($produit === null) {
-            Reponse::erreurStructuree('NOT_FOUND', 'Produit introuvable', 404);
+            Reponse::erreur(['code' => 'NOT_FOUND', 'message' => 'Produit introuvable', 'champs' => (object) []], 404);
             return;
         }
         Reponse::ok(ProduitPresenterV2::presenter($produit));
     }
 
+    private function extract(array $data): array
+    {
+        $prixVente = $data['prix_vente'] ?? 0;
+        if (is_array($prixVente)) {
+            $prixVente = $prixVente['valeur'] ?? 0;
+        }
+        $prixAchat = $data['prix_achat'] ?? 0;
+        if (is_array($prixAchat)) {
+            $prixAchat = $prixAchat['valeur'] ?? 0;
+        }
+        return [
+            'reference' => trim((string) ($data['reference'] ?? '')),
+            'nom' => trim((string) ($data['nom'] ?? '')),
+            'description' => trim((string) ($data['description'] ?? '')),
+            'id_categorie' => ctype_digit((string) ($data['id_categorie'] ?? '')) ? (int) $data['id_categorie'] : 0,
+            'prix_achat' => (float) $prixAchat,
+            'prix_vente' => (float) $prixVente,
+            'seuil_alerte' => (int) ($data['seuil_alerte'] ?? 0),
+        ];
+    }
+
     public function creer(): void
     {
-        $data = $this->decodeBody();
-        if ($data === null) {
+        $data = json_decode($this->app->request()->getBody(), true);
+        if (!is_array($data)) {
+            Reponse::erreur(['code' => 'VALIDATION', 'message' => 'Corps JSON invalide', 'champs' => (object) []], 400);
             return;
         }
-        $normalized = $this->validateData($data, null);
-        if ($normalized === null) {
+        $flat = $this->extract($data);
+        $errors = $this->products->valider($flat);
+        if ($errors) {
+            Reponse::erreur(['code' => 'VALIDATION', 'message' => array_values($errors)[0], 'champs' => $errors], 400);
             return;
         }
-        $id = $this->products->create($normalized);
-        $this->app->response()->header('Location', '/api/v2/produits/' . $id);
-        Reponse::ok(ProduitPresenterV2::presenter($this->products->findById($id)), 201);
+        $newId = $this->products->create($flat);
+        $produit = $this->products->findById($newId);
+        $this->app->response()->header('Location', '/api/v2/produits/' . $newId);
+        Reponse::ok(ProduitPresenterV2::presenter($produit), 201);
     }
 
     public function modifier(string $id): void
     {
-        $productId = (int) $id;
-        if ($this->products->findById($productId) === null) {
-            Reponse::erreurStructuree('NOT_FOUND', 'Produit introuvable', 404);
+        $id = (int) $id;
+        $produit = $this->products->findById($id);
+        if ($produit === null) {
+            Reponse::erreur(['code' => 'NOT_FOUND', 'message' => 'Produit introuvable', 'champs' => (object) []], 404);
             return;
         }
-        $data = $this->decodeBody();
-        if ($data === null) {
+        $data = json_decode($this->app->request()->getBody(), true);
+        if (!is_array($data)) {
+            Reponse::erreur(['code' => 'VALIDATION', 'message' => 'Corps JSON invalide', 'champs' => (object) []], 400);
             return;
         }
-        $normalized = $this->validateData($data, $productId);
-        if ($normalized === null) {
+        $flat = $this->extract($data);
+        $errors = $this->products->valider($flat, $id);
+        if ($errors) {
+            Reponse::erreur(['code' => 'VALIDATION', 'message' => array_values($errors)[0], 'champs' => $errors], 400);
             return;
         }
-        $this->products->update($productId, $normalized);
-        Reponse::ok(ProduitPresenterV2::presenter($this->products->findById($productId)), 200);
+        $this->products->update($id, $flat);
+        Reponse::ok(ProduitPresenterV2::presenter($this->products->findById($id)), 200);
     }
 
     public function supprimer(string $id): void
     {
-        $productId = (int) $id;
-        if ($this->products->findById($productId) === null) {
-            Reponse::erreurStructuree('NOT_FOUND', 'Produit introuvable', 404);
+        $id = (int) $id;
+        $produit = $this->products->findById($id);
+        if ($produit === null) {
+            Reponse::erreur(['code' => 'NOT_FOUND', 'message' => 'Produit introuvable', 'champs' => (object) []], 404);
             return;
         }
-        if ($this->products->movementCount($productId) > 0) {
-            Reponse::erreurStructuree('CONFLICT', 'Suppression impossible : ce produit possède des mouvements de stock.', 409);
+        if (!$this->products->delete($id)) {
+            Reponse::erreur(['code' => 'CONFLICT', 'message' => 'Ce produit possède des mouvements de stock.', 'champs' => (object) []], 409);
             return;
         }
-        $this->products->delete($productId);
-        $this->app->response()->clearBody()->status(204);
-    }
-
-    private function decodeBody(): ?array
-    {
-        $data = json_decode((string) $this->app->request()->getBody(), true);
-        if (!is_array($data)) {
-            Reponse::erreurStructuree('VALIDATION', 'Corps JSON invalide', 400);
-            return null;
-        }
-        return $data;
-    }
-
-    private function validateData(array $data, ?int $idExclusion): ?array
-    {
-        foreach (['prix_vente', 'prix_achat'] as $field) {
-            if (isset($data[$field]) && is_array($data[$field])) {
-                $data[$field] = $data[$field]['valeur'] ?? null;
-            }
-        }
-        $errors = $this->products->valider($data, $idExclusion);
-        if ($errors !== []) {
-            Reponse::erreurStructuree('VALIDATION', array_values($errors)[0], 400, $errors);
-            return null;
-        }
-        return [
-            'reference' => trim((string) $data['reference']),
-            'nom' => trim((string) $data['nom']),
-            'description' => trim((string) ($data['description'] ?? '')),
-            'id_categorie' => (int) $data['id_categorie'],
-            'prix_achat' => (float) $data['prix_achat'],
-            'prix_vente' => (float) $data['prix_vente'],
-            'seuil_alerte' => (int) $data['seuil_alerte'],
-        ];
+        $this->app->response()->status(204);
     }
 }
